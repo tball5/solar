@@ -26,30 +26,22 @@ function resize() {
 
 /* ---- pointer ---- */
 /* One finger or the left button moves the map. The right button, or shift, turns it.
-   Two fingers pinch to zoom and twist to turn; dragged together they turn and tilt. */
+   Two fingers only zoom: on a touch screen the view turns and tilts with the sliders, never by accident. */
 const ptrs = new Map(); let moved = 0, turning = false, two = null;
 const inMap = () => S.mode === 'map';
 const zoomBy = (f, x, y) => { if (inMap()) { grab(); setZoom(tgt.z * f, x, y); } else setZoomT(tc.z * f, x, y); };
-function pair() { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI }; }
+function pair() { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
   if (ptrs.size === 1) { moved = 0; turning = inMap() && (e.button === 2 || e.shiftKey); }
-  two = ptrs.size === 2 ? { ...pair(), start: pair(), does: null } : null; cv.style.cursor = turning ? 'move' : 'grabbing';
+  two = ptrs.size === 2 ? pair() : null; cv.style.cursor = turning ? 'move' : 'grabbing';
 });
 cv.addEventListener('pointermove', e => {
   const pt = ptrs.get(e.pointerId); if (!pt) return;
   const dx = e.offsetX - pt.x, dy = e.offsetY - pt.y; pt.x = e.offsetX; pt.y = e.offsetY;
   if (two) {
-    const q = pair(), s = two.start, twist = a => a - 360 * Math.round(a / 360); moved = 99;
-    /* the first clear movement decides what this gesture does, so a pinch never tips the map by accident */
-    if (!two.does) {
-      if (Math.abs(q.d - s.d) > 14 || Math.abs(twist(q.a - s.a)) > 10) two.does = 'pinch';
-      else if (inMap() && Math.hypot(q.x - s.x, q.y - s.y) > 14) two.does = 'turn';
-    }
-    if (two.does === 'pinch' && two.d) { zoomBy(q.d / two.d, q.x, q.y); if (inMap()) orbit(twist(q.a - two.a), 0); }
-    if (two.does === 'turn') orbit((two.x - q.x) * .35, (two.y - q.y) * .35);
-    if (two.does) Object.assign(two, q);
+    const q = pair(); moved = 99; if (two.d) zoomBy(q.d / two.d, q.x, q.y); two = q;
   } else if (ptrs.size === 1) {
     moved += Math.abs(dx) + Math.abs(dy); if (moved <= 4) return;
     if (turning) orbit(-dx * .3, -dy * .3); else (inMap() ? pan : panTrue)(dx, dy);
@@ -84,7 +76,7 @@ function openLink() {
     if (o.span) { S.interacted = true; if (o.at) [tgt.x, tgt.y, tgt.h] = o.at; setZoom(freeSide() / o.span, S.VX, S.VY); }
     if (o.size) { setMode('true'); if (o.body) select(o.body); }
   }
-  face(o.turn, o.tilt); snapView(); snapCam();
+  S.guest = o.guest; face(o.turn, o.tilt); snapView(); snapCam();
 }
 window.addEventListener('hashchange', openLink);
 

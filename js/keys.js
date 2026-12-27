@@ -2,7 +2,7 @@
 import { S, tgt } from './state.js';
 import { PL, SUN } from './bodies.js';
 import { orbit, face, setZoom, grab } from './camera.js';
-import { togglePlay, changeRate, goLive } from './clock.js';
+import { togglePlay, nudgeSpeed, goLive } from './clock.js';
 import { $, select, reset, setScale, setZen, setCraft, setZone, showKeys } from './ui.js';
 import { openSearch } from './search.js';
 import { startMeasure, stopPicking } from './measure.js';
@@ -10,7 +10,7 @@ import { startMeasure, stopPicking } from './measure.js';
 const PLANETS = PL.filter(p => p.kind === 'Planet' || p.n === 'Pluto'); /* 1 to 9: Mercury to Pluto */
 const zoom = f => { grab(); setZoom(tgt.z * f, S.VX, S.VY); };
 const MAP = {
-  '[': () => changeRate(-1), ']': () => changeRate(1), l: goLive, '+': () => zoom(1.6), '=': () => zoom(1.6), '-': () => zoom(1 / 1.6),
+  '[': () => nudgeSpeed(-1), ']': () => nudgeSpeed(1), l: goLive, '+': () => zoom(1.6), '=': () => zoom(1.6), '-': () => zoom(1 / 1.6),
   ArrowLeft: () => orbit(6, 0), ArrowRight: () => orbit(-6, 0), ArrowUp: () => orbit(0, 5), ArrowDown: () => orbit(0, -5),
   t: () => face(0, 0), u: () => setScale('true', !S.unified), ' ': togglePlay, c: () => setCraft(!S.craft), z: () => setZone(!S.zone)
 };

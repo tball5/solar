@@ -23,7 +23,6 @@ header>*{pointer-events:auto}
 .seg button.on:last-child{box-shadow:-1px 0 0 var(--amber)}
 .rail{display:flex;gap:6px;flex:1;min-width:0;padding:3px;overflow-x:auto;scrollbar-width:none}
 .rail::-webkit-scrollbar{display:none}
-.brk{display:none}
 .chip{flex:none;white-space:nowrap;border-radius:999px;padding:5px 10px;color:var(--mut);background:var(--panel)}
 .chip.active{border-color:var(--amber);color:var(--amber)}
 .tool{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:32px;min-width:42px;background:var(--panel)}
@@ -48,7 +47,7 @@ header>*{pointer-events:auto}
 #zbar.held #zsay{opacity:1}
 .zoomctl button{background:var(--panel);backdrop-filter:blur(8px);font-size:16px;line-height:1;height:32px}
 #resetBtn{font-size:11px;padding:0 8px}
-.foot{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(50% - 300px);pointer-events:none}
+.foot{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(50% - 370px);pointer-events:none}
 .hint{font-size:11.5px;color:rgba(170,180,205,.6);margin-bottom:4px}
 .hud{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--mut);line-height:1.7}
 .hud b{color:var(--amber);font-weight:500}
@@ -67,14 +66,26 @@ header>*{pointer-events:auto}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .acts button{flex:1 1 auto;margin-top:12px;padding:9px 12px}
 .acts button:first-child{border-color:rgba(242,194,114,.55);color:var(--amber)}
+#dock,#zbar,header,.sliders{-webkit-user-select:none;user-select:none}
 /* time bar */
-#dock{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:560px;max-width:calc(100% - 28px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 10px 0;overflow:hidden}
+#dock{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:700px;max-width:calc(100% - 28px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 10px 0;overflow:hidden}
 .drow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #dock button{height:34px;padding:0 10px;white-space:nowrap}
-.play,.rate{display:flex;align-items:center;gap:4px}
-.play button,.rate button{width:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px}
-#dock button:disabled{opacity:.3;cursor:default}
-#rateOut{font-size:11.5px;min-width:78px;text-align:center;white-space:nowrap}
+/* speed: drag it and watch everything speed up or slow down */
+.rate{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:0 6px}
+.speed{flex:1;min-width:0;position:relative;height:38px;--thumb:20px}
+#speed{appearance:none;-webkit-appearance:none;position:absolute;left:0;top:0;width:100%;height:26px;margin:0;background:none;cursor:pointer;touch-action:none;--fill:calc(var(--thumb)/2 + var(--at,0)*(100% - var(--thumb)))}
+#speed::-webkit-slider-runnable-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--amber) var(--fill),#2B3550 var(--fill))}
+#speed::-moz-range-track{height:6px;border-radius:6px;background:linear-gradient(90deg,var(--amber) var(--fill),#2B3550 var(--fill))}
+#speed::-webkit-slider-thumb{-webkit-appearance:none;width:var(--thumb);height:var(--thumb);margin-top:calc(3px - var(--thumb)/2);border-radius:50%;background:var(--amber);border:3px solid #0B0F1A;box-shadow:0 0 0 1.5px var(--amber)}
+#speed::-moz-range-thumb{box-sizing:border-box;width:var(--thumb);height:var(--thumb);border-radius:50%;background:var(--amber);border:3px solid #0B0F1A;box-shadow:0 0 0 1.5px var(--amber)}
+#marks{position:absolute;left:0;right:0;top:25px;height:12px;pointer-events:none;container-type:inline-size}
+@container (max-width:180px){#marks span:nth-child(even){display:none}}
+#marks span{position:absolute;left:calc(var(--thumb)/2 + var(--at)*(100% - var(--thumb)));transform:translateX(-50%);font-size:10px;line-height:12px;color:var(--mut)}
+.play{display:flex;align-items:center;gap:4px}
+.play button{width:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px}
+#playBtn{border-color:rgba(242,194,114,.55);color:var(--amber)}
+#rateOut{font-size:12px;width:90px;text-align:right;white-space:nowrap;color:var(--amber)}
 #liveBtn{display:flex;align-items:center;gap:7px;color:var(--mut)}
 #liveBtn::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--mut)}
 #liveBtn.on{border-color:var(--amber);color:var(--amber)}
@@ -127,36 +138,53 @@ input[type=date]:focus-visible{outline:2px solid var(--amber);outline-offset:1px
 #toast{position:absolute;z-index:5;left:50%;bottom:calc(var(--dock,110px) + 14px);transform:translateX(-50%);background:var(--txt);color:var(--bg);font-size:13px;border-radius:999px;padding:8px 16px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 /* below this width the time bar would run into the corner panels, so lift them above it */
-@media(max-width:1430px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 460px)}}
+@media(max-width:1590px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 460px)}}
 /* orbit-only controls make no sense in the size line-up */
-.lineup #ctrl,.lineup #dock,.lineup #travel,.lineup #ctrlBtn,.lineup .hud,.lineup #zbar,.lineup .hint,.lineup .noLineup{display:none}
+.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup .hint,.lineup .noLineup{display:none}
 @media(max-height:500px){#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 14px)}#ruler,.hint{display:none}#dock{padding-bottom:10px}}
-@media(max-width:1000px){.tool span{display:none}}
+@media(min-width:641px){.lineup #ctrl,.lineup #ctrlBtn{display:none}}
+@media(max-width:1000px){header .tool span{display:none}}
 @media(max-width:640px){
-header{flex-wrap:wrap;gap:8px;padding-left:10px;padding-right:10px}
-.brand{letter-spacing:.06em;font-size:12px;margin-right:auto}
-.seg button{height:36px;padding:0 10px}
-.long{display:none}
+header{gap:8px;padding-left:10px;padding-right:10px}
+.brand{display:none}
+.long{display:inline}
 .tool{height:36px}
-.brk{display:block;order:7;flex-basis:100%;height:0;margin-top:-8px}
-#searchBtn{order:8;height:34px;border-radius:999px;min-width:44px}
-.rail{order:9;margin-right:-10px;padding:3px 10px 3px 0}
+#searchBtn{border-radius:999px;min-width:44px}
 .chip{padding:8px 13px}
+#ctrl .seg button{height:36px}
+#uniBtn+.uniHint{display:none}
+#last .tool{flex:1}
 #ctrl{left:10px;right:10px;width:auto}
 .sliders{gap:14px 10px}
-.zoomctl{right:10px}
-.zoomctl button{height:36px}
+/* pinching does the zooming, so the bar slims down and only shows its scale while it is held */
+.zoomctl{right:4px;width:44px;align-items:stretch}
+#zin,#zout{display:none}
+#zbar{flex-basis:230px}
+#zbar::before{right:21px}
+#zthumb{right:15px}
+#zbar .zt{right:29px;opacity:0;transition:opacity .15s}
+#zbar.held .zt{opacity:1}
+#zsay{right:46px}
+#resetBtn{height:36px;padding:0}
 #find{top:calc(8px + env(safe-area-inset-top))}
-.foot{left:12px;right:80px;top:var(--top,100px);bottom:auto;max-width:none}
-#dock{left:10px;right:10px;transform:none;width:auto;max-width:none;bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 8px 0}
-.drow{display:grid;grid-template-columns:auto 1fr;gap:6px}
-#dock button{height:40px}
-#dateBtn{order:-1;width:auto}
-#liveBtn{order:-2;justify-content:center}
-.play button,.rate button{width:44px}
-.rate{justify-content:flex-end}
+.foot{left:12px;right:60px;top:var(--top,56px);bottom:auto;max-width:none}
+#dock{left:10px;right:10px;transform:none;width:auto;max-width:none;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px}
+/* two rows: play and speed on top, then reverse, live and the date */
+.drow{display:grid;grid-template-columns:48px auto 1fr;gap:6px}
+.play{display:contents}
+#playBtn{order:1;width:auto}
+.rate{order:2;grid-column:2/-1;gap:8px;padding:0 4px 0 6px}
+#revBtn{order:3;width:auto}
+#liveBtn{order:4}
+#dateBtn{order:5;width:auto}
+#dock button{height:38px}
+.speed{--thumb:26px}
+#speed{height:28px}
+#marks{top:27px}
+#ruler{display:none}
 .hint{display:none}
 .hud{font-size:10.5px}
+.scale{display:none}
 #panel{left:10px;right:10px;width:auto;bottom:calc(var(--dock,0px) + 8px);max-height:34%;padding:13px 15px 15px}
 #openPanel{right:auto;left:10px;height:38px}
 #pick{left:10px;right:10px;transform:none;max-width:none;justify-content:space-between}
@@ -165,4 +193,3 @@ header{flex-wrap:wrap;gap:8px;padding-left:10px;padding-right:10px}
 #panel>*{flex:none}
 .stats{order:2}
 }
-@media(max-width:370px){.brand{display:none}#mapTab{margin-left:0}.seg{margin-right:auto}}

@@ -4,7 +4,7 @@ import { PL } from './bodies.js';
 import { AU_KM, LIGHT_AU_PER_DAY, distance } from './ephemeris.js';
 import { w2s, flyTo, phone } from './camera.js';
 import { label, MONO, CHOSEN } from './labels.js';
-import { $, hooks, card, mark, setMode, setCraft, fmtDist, lightTime, toast, openFacts } from './ui.js';
+import { $, hooks, card, mark, setMode, fmtDist, lightTime, toast, openFacts } from './ui.js';
 
 const EARTH = PL.find(p => p.n === 'Earth');
 export const measurable = p => !!p && !p.region && !p.wide && !p.pair;
@@ -29,7 +29,7 @@ hooks.actions = p => measurable(p) ? [['Measure a distance from here', () => sta
 
 /* ---- the measurement: something the camera can follow, like any body ---- */
 export function measure(a, b) {
-  pulse = null; if (a.craft || b.craft) setCraft(true);
+  pulse = null;
   const pair = {
     n: `${cap(the(a.n))} to ${the(b.n)}`, pair: true, ends: [a, b],
     get at() { const p = bodyPos(a), q = bodyPos(b); return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2 }; },

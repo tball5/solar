@@ -7,7 +7,7 @@ import { label, CHOSEN } from './labels.js';
 const MINT = '143,224,196';
 /* spacecraft that can be clicked this frame */
 export let craftHits = [];
-const shown = c => S.craft || chosen(c);
+const shown = c => S.craft || c === S.guest || chosen(c);
 
 /* points along each long path in world px, worked out once per scale */
 const cache = new Map(); let key = '';

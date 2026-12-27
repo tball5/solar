@@ -22,7 +22,7 @@ export function link(birthday) {
   if (Math.round(S.tilt)) p.set('tilt', Math.round(S.tilt));
   const yaw = Math.round((S.yaw % 360 + 360) % 360) % 360; if (yaw) p.set('turn', yaw);
   if (S.sizeS !== 1) p.set('size', Math.round((1 - S.sizeS) * 100));
-  if (!S.craft) p.set('craft', 'off');
+  if (S.craft) p.set('craft', 'on'); else if (S.guest) p.set('craft', S.guest.id);
   if (S.zone) p.set('zone', 'on');
   const q = p.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
   return location.origin + location.pathname + (q ? '#' + q : '');
@@ -35,7 +35,7 @@ export function parseLink(hash) {
   if (/^\d{4}-\d\d-\d\d$/.test(p.get('birthday') || '')) out.birthday = p.get('birthday');
   out.body = byId(p.get('body'));
   const ends = (p.get('measure') || '').split(',').map(byId); if (ends.length === 2 && ends[0] !== ends[1] && ends.every(measurable)) out.measure = ends;
-  out.craft = p.get('craft') !== 'off'; out.zone = p.get('zone') === 'on';
+  out.craft = p.get('craft') === 'on'; const guest = byId(p.get('craft')); out.guest = guest && guest.craft ? guest : null; out.zone = p.get('zone') === 'on';
   out.size = p.get('view') === 'size';
   out.dist = p.get('scale') === 'true' || p.get('scale') === 'unified' ? 'true' : 'compressed'; out.unified = p.get('scale') === 'unified';
   out.tilt = Math.round(n('tilt', 0, 180) ?? 0); out.turn = Math.round(n('turn', 0, 360) ?? 0); out.exaggerate = Math.round(n('size', 0, 100) ?? 0);

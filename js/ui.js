@@ -35,11 +35,11 @@ const tiltWord = d => { return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? '
 const sizeWord = () => S.unified ? 'unified' : S.sizeS === 1 ? 'true ratio' : S.sizeS === 0 ? 'exaggerated' : Math.round(S.sizeS * 100) + '% true';
 export function updHud() {
   if (S.mode === 'true') return;
-  let s = (S.dist === 'true' ? 'true distance' : 'compressed \u221aAU') + (S.unified ? ' \u00b7 unified' : '') + ' \u00b7 view \u2248 ' + fmtDist(viewAU());
+  let s = '<span class="scale">' + (S.dist === 'true' ? 'true distance' : 'compressed \u221aAU') + (S.unified ? ' \u00b7 unified' : '') + ' \u00b7 view \u2248 ' + fmtDist(viewAU()) + '<br></span>';
   const p = S.sel;
-  if (p && p.pair) s += '<br><b>' + p.n + '</b>';
+  if (p && p.pair) s += '<b>' + p.n + '</b>';
   else if (p && p !== SUN && !p.region) {
-    s += '<br><b>' + p.n + '</b> \u00b7 ';
+    s += '<b>' + p.n + '</b> \u00b7 ';
     if (p.ly) s += (p.ly < 1e6 ? p.ly.toLocaleString() : p.ly / 1e6 + ' million') + ' light-years away';
     else if (p.craft && !flying(p, day)) s += 'launches ' + p.launched;
     else if (p.near) s += (Math.round(gapAU(p, p.nearBody) * AU_KM / 1000) * 1000).toLocaleString() + ' km from ' + p.near;
@@ -74,8 +74,8 @@ function craftStats(p) {
 const showFacts = p => card({ title: p.n, tag: p.tag, text: p.desc, stats: p.craft ? craftStats(p) : p.f, actions: hooks.actions(p) });
 const showOverview = open => card({
   title: 'The solar system',
-  text: 'Everything here is where it really is at the time shown below. Click any planet to fly to it, or search for a moon, spacecraft, star or galaxy. Run time forward or back with the bar, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
-  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 6 dwarfs'], ['Known moons', '450+'], ['Belt asteroids', '1.3 million+'], ['Spacecraft here', '7, on real paths'], ['Light, sun\u2192Eris', '9.4 hours']]
+  text: 'Everything here is where it really is at the time shown below. Click any planet to fly to it, or search for a moon, spacecraft, star or galaxy. Drag the speed slider to set everything moving, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
+  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 6 dwarfs'], ['Known moons', '450+'], ['Belt asteroids', '1.3 million+'], ['Spacecraft', '7, in Controls'], ['Light, sun\u2192Eris', '9.4 hours']]
 }, open);
 openPanel.onclick = () => panel.childElementCount ? openFacts(true) : showOverview(true);
 
@@ -95,7 +95,6 @@ export function peek(p) { mark(p); showFacts(p); }
 export function select(p) {
   if (hooks.pick) { hooks.pick(p); return; }
   if (p.craft) {
-    setCraft(true);
     if (!flying(p, clock.d)) { goLive(); solve(clock.d); toast(p.n + ' hadn\u2019t launched yet, so this is today'); }
   }
   if (p.zone) setZone(true);
@@ -103,7 +102,8 @@ export function select(p) {
   if (p.trueDist) setScale('true', S.unified);
   peek(p); if (S.mode === 'map') flyTo(p); else centerTrue(p);
 }
-export function reset() { mark(null); S.flown = null; S.follow = false; face(0, 0); showOverview(!phone()); home(); }
+/* flat: also look straight down again */
+export function reset(flat = true) { mark(null); S.guest = null; S.flown = null; S.follow = false; if (flat) face(0, 0); showOverview(!phone()); home(); }
 
 /* ---- controls ---- */
 export function setCtrl(o) { ctrl.classList.toggle('hidden', !o); ctrlBtn.classList.toggle('on', o); ctrlBtn.setAttribute('aria-expanded', o); if (o && phone()) openFacts(false); insets(); }
@@ -115,8 +115,18 @@ export function setMode(m, next) {
   if (m === 'true') fitTrue(); else if (!next && S.sel && S.sel !== S.flown) flyTo(S.sel);
   updHud();
 }
-$('mapTab').onclick = () => setMode('map');
-$('lineupTab').onclick = () => setMode('true');
+const pick = m => { setMode(m); if (phone()) setCtrl(false); };
+$('mapTab').onclick = () => pick('map');
+$('lineupTab').onclick = () => pick('true');
+
+/* phones have no room for a second row of buttons, so the view switch and Share live in Controls there */
+const narrow = window.matchMedia('(max-width:640px)'), views = $('views'), shareBtn = $('shareBtn');
+function arrange() {
+  if (narrow.matches) { ctrl.prepend(views); $('last').append(shareBtn); }
+  else { $('searchBtn').before(views); ctrlBtn.before(shareBtn); }
+  insets();
+}
+narrow.addEventListener('change', arrange); arrange();
 
 /* the only way to change scale: unified always implies true distances */
 export function setScale(dist, uni) {
@@ -130,7 +140,7 @@ $('uniBtn').onclick = () => setScale('true', !S.unified);
 $('compTab').onclick = () => setScale('compressed', false);
 $('trueDistTab').onclick = () => setScale('true', S.unified);
 
-export function setCraft(on) { S.craft = on; $('craftBtn').classList.toggle('on', on); $('craftBtn').setAttribute('aria-pressed', on); }
+export function setCraft(on) { S.craft = on; if (!on) S.guest = null; $('craftBtn').classList.toggle('on', on); $('craftBtn').setAttribute('aria-pressed', on); }
 export function setZone(on) { S.zone = on; $('zoneBtn').classList.toggle('on', on); $('zoneBtn').setAttribute('aria-pressed', on); }
 $('craftBtn').onclick = () => setCraft(!S.craft);
 $('zoneBtn').onclick = () => setZone(!S.zone);
