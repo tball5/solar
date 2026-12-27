@@ -32,6 +32,10 @@ header>*{pointer-events:auto}
 .tool{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:32px;min-width:42px;background:var(--panel)}
 #ctrl{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left));top:var(--top,56px);width:290px;max-height:calc(100% - var(--top,56px) - 14px);overflow:auto;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
 #ctrl.hidden{display:none}
+/* outside the header: on the left, with its menu opening right under it */
+main>#ctrlBtn{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left));top:var(--top,56px);height:34px;padding:0 14px;backdrop-filter:blur(8px)}
+main>#ctrlBtn~#ctrl{top:calc(var(--top,56px) + 42px);max-height:calc(100% - var(--top,56px) - 56px)}
+.zen>*>#ctrlBtn,.touring>*>#ctrlBtn{display:none}
 .sliders{display:grid;grid-template-columns:max-content 1fr 82px;gap:10px;align-items:center}
 .sliders label{font-size:12px;color:var(--mut)}
 .sliders span{font-size:11px;color:var(--mut);text-align:right;white-space:nowrap}
@@ -51,10 +55,9 @@ header>*{pointer-events:auto}
 #zsay{position:absolute;right:28px;transform:translateY(-50%);background:var(--txt);color:var(--bg);font-size:12px;white-space:nowrap;border-radius:999px;padding:6px 12px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3}
 #zbar.held #zsay{opacity:1}
 .zoomctl button{background:var(--panel);backdrop-filter:blur(8px);font-size:16px;line-height:1;height:32px}
-#resetBtn,#moonsBtn{font-size:11px;padding:0 6px}
+#resetBtn{font-size:11px;padding:0 8px}
 /* the Moon joins the row of names only while comparing */
 body:not(.compare) .onlyCompare{display:none}
-#installRow:has([hidden]){display:none}
 .foot{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(50% - 430px);pointer-events:none}
 .hint{font-size:11.5px;color:rgba(170,180,205,.6);margin-bottom:4px}
 .hud{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--mut);line-height:1.7}
@@ -113,6 +116,8 @@ body:not(.compare) .onlyCompare{display:none}
 #ctrl .row button{flex:1;padding:8px 6px}
 .touch{display:none;margin:0}
 @media(hover:none){#keysBtn{display:none}.touch{display:block}}
+/* where the time bar reaches the menu, the menu stops above it */
+@media(min-width:641px) and (max-width:1450px){main>#ctrlBtn~#ctrl{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 50px)}}
 /* search */
 #searchBtn{min-width:38px;padding:0}
 #find{position:absolute;z-index:5;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));width:440px;max-width:calc(100% - 20px);background:#0B0F1A;border:1px solid #33405E;border-radius:14px;overflow:hidden;box-shadow:0 12px 50px rgba(0,0,0,.6)}
@@ -219,7 +224,7 @@ input[type=date]:focus-visible{outline:2px solid var(--amber);outline-offset:1px
 /* below this width the time bar would run into the corner panels, so lift them above it */
 @media(max-width:1710px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 460px)}}
 /* orbit-only controls make no sense in the size line-up */
-.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup #moonsBtn,.lineup .hint,.lineup .noLineup{display:none}
+.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup .hint,.lineup .noLineup{display:none}
 @media(max-height:500px){#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 14px)}#ruler,.hint{display:none}#dock{padding-bottom:10px}#proof{max-height:calc(100dvh - 130px)}#launch{width:300px;right:calc(84px + env(safe-area-inset-right));padding:2px 12px 10px}#need{height:34px}#launchSay{font-size:12.5px;margin:2px 0 6px}#launch .trow button{height:34px}}
 @media(min-width:641px){.lineup #ctrl,.lineup #ctrlBtn{display:none}}
 @media(max-width:1000px){header .tool span{display:none}}
@@ -257,7 +262,7 @@ header{gap:8px;padding-left:10px;padding-right:10px}
 #zbar .zt{right:29px;opacity:0;transition:opacity .15s}
 #zbar.held .zt{opacity:1}
 #zsay{right:46px}
-#resetBtn,#moonsBtn{height:36px;padding:0}
+#resetBtn{height:36px;padding:0}
 #find{top:calc(8px + env(safe-area-inset-top))}
 .foot{left:12px;right:60px;top:var(--top,56px);bottom:auto;max-width:none}
 #dock{left:10px;right:10px;transform:none;width:auto;max-width:none;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px}

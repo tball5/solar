@@ -134,11 +134,12 @@ $('mapTab').onclick = () => pick('map');
 $('lineupTab').onclick = () => pick('true');
 $('compareTab').onclick = () => pick('compare');
 
-/* phones have no room for a second row of buttons, so the view switch and Share live in Controls there */
-const narrow = window.matchMedia('(max-width:640px)'), views = $('views'), shareBtn = $('shareBtn');
+/* phones have no room for a second row of buttons, so the view switch and Share live in Controls there.
+   Everywhere else the Controls button sits on the left under the title, right above the menu it opens. */
+const narrow = window.matchMedia('(max-width:640px)'), views = $('views'), shareBtn = $('shareBtn'), header = document.querySelector('header');
 function arrange() {
-  if (narrow.matches) { ctrl.prepend(views); $('last').append(shareBtn); }
-  else { $('searchBtn').before(views); ctrlBtn.before(shareBtn); }
+  if (narrow.matches) { ctrl.prepend(views); $('last').append(shareBtn); header.append(ctrlBtn); }
+  else { $('searchBtn').before(views); header.append(shareBtn); header.after(ctrlBtn); }
   insets();
 }
 narrow.addEventListener('change', arrange); arrange();
@@ -160,7 +161,7 @@ export function setMoons(on) { S.moons = on; S.moonsOf = null; $('moonsBtn').cla
 /* switched on by hand: move so they can be seen, or say how to */
 export function toggleMoons() {
   setMoons(!S.moons); const p = S.sel && (S.sel.moons ? S.sel : S.sel.planet); if (S.mode !== 'map') return;
-  if (S.moons && !p) toast('Moons on. Pick a planet to see them.'); else if (S.follow && S.sel.moons) flyTo(S.sel);
+  if (S.moons && !p) toast('Moons on. Pick a planet to see them.'); else if (p) { if (S.moons && phone()) setCtrl(false); if (S.follow && S.sel.moons) flyTo(S.sel); }
 }
 $('moonsBtn').onclick = toggleMoons;
 export function setZone(on) { S.zone = on; $('zoneBtn').classList.toggle('on', on); $('zoneBtn').setAttribute('aria-pressed', on); }
