@@ -5,8 +5,10 @@ import { clock, stepClock, goTo, goLive } from './clock.js';
 import { insets, snapView, snapCam, setZoom, pan, orbit, face, grab, stepCamera, stepView, w2s, freeSide } from './camera.js';
 import { genStars, deepHits } from './deep.js';
 import { drawMap, moonHits } from './draw.js';
+import { craftHits } from './craftmap.js';
+import { measure, stopPicking } from './measure.js';
 import { tc, trueHits, fitTrue, setZoomT, panTrue, stepTrue, drawTrue } from './lineup.js';
-import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, exaggerate } from './ui.js';
+import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, exaggerate } from './ui.js';
 import { updTime, drawRuler, birthday } from './timebar.js';
 import { parseLink } from './share.js';
 import { drawZoomBar } from './zoombar.js';
@@ -61,8 +63,8 @@ $('zout').onclick = () => zoomBy(1 / 1.6, S.VX, S.VY);
 function click(mx, my) {
   if (S.mode === 'true') { const h = trueHits.find(h => Math.hypot(mx - h.x, my - h.y) < h.r + 8); if (h) peek(h.p); return; }
   let best = null, bd = 1e9;
-  /* moons and far-off things first: they are small, and only listed when they are easy to see */
-  for (const h of [...moonHits, ...deepHits]) { const d = Math.hypot(mx - h.x, my - h.y); if (d < h.r + 4 && d < bd) { bd = d; best = h.p; } }
+  /* spacecraft, moons and far-off things first: they are small, and only listed when they are easy to see */
+  for (const h of [...craftHits, ...moonHits, ...deepHits]) { const d = Math.hypot(mx - h.x, my - h.y); if (d < h.r + 4 && d < bd) { bd = d; best = h.p; } }
   if (best) { select(best); return; }
   for (const p of [...ALLB, SUN]) {
     const w = bodyPos(p), s = w2s(w.x, w.y, w.z), d = Math.hypot(mx - s.x, my - s.y);
@@ -74,11 +76,11 @@ function click(mx, my) {
 /* ---- opening a shared link ---- */
 function openLink() {
   const o = parseLink(location.hash); if (!o) return;
-  setScale(o.dist, o.unified); exaggerate(o.exaggerate);
+  stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone);
   if (!(o.birthday && birthday(o.birthday, true))) {
     if (o.d !== undefined) goTo(o.d); else goLive();
     solve(clock.d); setMode('map');
-    if (o.body) { select(o.body); if (o.at) S.follow = false; } else { mark(null); S.follow = false; }
+    if (o.measure) { measure(...o.measure); if (o.at) S.follow = false; } else if (o.body) { select(o.body); if (o.at) S.follow = false; } else { mark(null); S.follow = false; }
     if (o.span) { S.interacted = true; if (o.at) [tgt.x, tgt.y, tgt.h] = o.at; setZoom(freeSide() / o.span, S.VX, S.VY); }
     if (o.size) { setMode('true'); if (o.body) select(o.body); }
   }
@@ -93,7 +95,7 @@ function frame(now) {
   if (S.mode === 'map') { stepClock(dt); solve(clock.d); stepCamera(dt, ez); } else stepTrue(ez);
   stepView(ez);
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-  if (S.mode === 'map') { drawMap(now); drawRuler(ez); updTime(); } else drawTrue(now);
+  if (S.mode === 'map') { drawMap(now, dt); drawRuler(ez); updTime(); } else drawTrue(now);
   if (++tick % 6 === 0) updHud();
   drawZoomBar();
   requestAnimationFrame(frame);

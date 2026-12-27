@@ -3,6 +3,7 @@
    span: how much of the map to show around it, in world px. */
 import { PL, SUN, HALLEY, MOONS } from './bodies.js';
 import { MOON_ORBITS } from './ephemeris.js';
+import { CRAFT } from './craft.js';
 
 const RAD = Math.PI / 180, AU = 64;
 export const PXLY = AU * 63241; /* one light-year in world px */
@@ -52,12 +53,13 @@ export const GALAXIES = [
 
 const CENTRE = { x: 0, y: 0, z: 0 };
 const REGIONS = [
+  { n: 'Habitable zone', alias: 'goldilocks zone liquid water life', tag: '0.95 to 1.67 AU', span: 300, zone: true, trueDist: false, desc: 'The band where a planet with the right kind of air could keep liquid water on its surface. Venus is too close in. Mars is inside the outer edge, but its air is too thin to hold on to the warmth.', f: [['Starts', '0.95 AU'], ['Ends', 'about 1.67 AU']] },
   { n: 'Asteroid belt', alias: 'asteroids', tag: '2.1 to 3.3 AU', span: 8 * AU, desc: 'Rubble left over from the birth of the planets. Films show it crowded, but the rocks are typically a million kilometres apart. The dots here mark the belt; they are not real asteroids.', f: [['Known asteroids', '1.3 million+'], ['Total mass', '3% of the moon']] },
   { n: 'Kuiper belt', tag: '30 to 50 AU', span: 118 * AU, desc: 'A wide ring of icy worlds beyond Neptune, including Pluto. Many comets with short orbits come from around here.', f: [['Starts', '30 AU'], ['Ends', 'about 50 AU']] },
   { n: 'Heliopause', alias: 'edge of the solar system interstellar space voyager', tag: 'about 120 AU', span: 290 * AU, desc: 'Where the wind of particles from the sun gives way to interstellar space. Voyager 1 crossed it in 2012 and Voyager 2 in 2018.', f: [['Distance', 'about 120 AU'], ['Sunlight takes', 'about 17 hours']] },
   { n: 'Oort cloud', alias: 'comets', tag: '2,000 to 100,000 AU', span: 150000 * AU, desc: 'A vast shell of icy bodies surrounding the whole solar system, thought to be the source of comets that take thousands of years to return. Nobody has seen it directly.', f: [['Starts', 'about 2,000 AU'], ['Ends', 'about 100,000 AU'], ['Voyager 1 arrives in', 'about 300 years']] }
-].map(p => ({ ...p, kind: 'Region', region: true, at: CENTRE, trueDist: true }));
-const MILKY_WAY = { n: 'Milky Way', alias: 'our galaxy home galaxy', kind: 'Galaxy', tag: 'our galaxy', ly: GC_LY, at: GALAXY.at, span: GALAXY.r * 2.5, desc: 'Home to somewhere between 100 and 400 billion stars. The sun sits about halfway out from the middle and takes some 230 million years to go around once. Its disc is steeply tilted compared with the planets\u2019 orbits.', f: [['Width', 'about 100,000 light-years'], ['Distance to centre', '26,700 light-years']] };
+].map(p => ({ trueDist: true, ...p, kind: 'Region', region: true, at: CENTRE }));
+const MILKY_WAY = { n: 'Milky Way', wide: true, alias: 'our galaxy home galaxy', kind: 'Galaxy', tag: 'our galaxy', ly: GC_LY, at: GALAXY.at, span: GALAXY.r * 2.5, desc: 'Home to somewhere between 100 and 400 billion stars. The sun sits about halfway out from the middle and takes some 230 million years to go around once. Its disc is steeply tilted compared with the planets\u2019 orbits.', f: [['Width', 'about 100,000 light-years'], ['Distance to centre', '26,700 light-years']] };
 export const SGR_A = { n: 'Sagittarius A*', alias: 'sgr a black hole galactic centre center of the galaxy', kind: 'Black hole', tag: 'black hole', ly: GC_LY, at: GALAXY.at, span: GALAXY.r * .5, desc: 'The black hole at the centre of the Milky Way, as heavy as about four million suns. It was photographed for the first time in 2022.', f: [['Distance', '26,700 light-years'], ['Mass', '4.3 million suns']] };
 
 const MOON_TEXT = {
@@ -66,17 +68,33 @@ const MOON_TEXT = {
   Europa: 'A shell of cracked ice that almost certainly hides an ocean, perhaps with more water than all of Earth\u2019s seas.',
   Ganymede: 'The largest moon in the solar system, bigger than the planet Mercury, and the only moon with its own magnetic field.',
   Callisto: 'One of the most heavily cratered surfaces known, barely changed in four billion years.',
+  Phobos: 'A lumpy, cratered rock that circles Mars three times a day, so low that it is slowly spiralling in. In about 50 million years it will crash or break up into a ring.',
+  Deimos: 'The smaller and smoother of Mars\u2019s two moons. From the surface of Mars it would look like a bright star.',
+  Mimas: 'One huge crater, a third as wide as the moon itself, makes it look like the Death Star. It probably hides a young ocean under its ice.',
+  Enceladus: 'Jets of water burst from cracks near its south pole, fed by an ocean under the ice. It is one of the best places to look for life beyond Earth.',
+  Tethys: 'A ball of almost pure water ice, split by a canyon that runs three quarters of the way around it.',
+  Dione: 'Bright ice cliffs, hundreds of metres high, streak across one side of it.',
+  Rhea: 'Saturn\u2019s second-largest moon, an old and heavily cratered ball of ice and rock.',
+  Iapetus: 'One half is as dark as coal and the other as bright as snow. A ridge up to 20 km high runs around its middle.',
+  Miranda: 'A patchwork of mismatched terrain, with a cliff about 20 km high that may be the tallest in the solar system.',
+  Ariel: 'The brightest moon of Uranus, crossed by long valleys. Like its planet, its whole orbit is tipped on its side.',
+  Umbriel: 'The darkest of Uranus\u2019s big moons, with one strange bright ring near its equator.',
+  Titania: 'The largest moon of Uranus, cut by canyons up to 1,500 km long.',
+  Oberon: 'The outermost of Uranus\u2019s big moons, with a mountain about 11 km high seen on its edge.',
+  Triton: 'It circles Neptune backwards, a sign that it was captured from the Kuiper belt. Geysers of nitrogen erupt from its frozen surface.',
+  Charon: 'Half as wide as Pluto itself, so the two circle a point in the space between them, marked with a small cross. They always show each other the same face.',
   Titan: 'The only moon with a thick atmosphere, and the only other world with rivers and seas, though they are liquid methane. A probe landed here in 2005.'
 };
 for (const m of MOONS) {
   const days = 360 / MOON_ORBITS[m.n].n;
-  Object.assign(m, { kind: 'Moon', tag: 'moon of ' + m.host, alias: m.n === 'Moon' ? 'the moon luna' : '', desc: MOON_TEXT[m.n], f: [['Distance from ' + m.host, m.ak.toLocaleString() + ' km'], ['Diameter', m.dk.toLocaleString() + ' km'], ['Goes around in', days.toFixed(1) + ' days']] });
+  Object.assign(m, { kind: 'Moon', tag: 'moon of ' + m.host, alias: m.n === 'Moon' ? 'the moon luna' : '', desc: MOON_TEXT[m.n], f: [['Distance from ' + m.host, m.ak.toLocaleString() + ' km'], ['Diameter', m.dk.toLocaleString() + ' km'], ['Goes around in', days < 1.5 ? (days * 24).toFixed(1) + ' hours' : days.toFixed(1) + ' days']] });
 }
 SUN.kind = 'Star'; SUN.alias = 'sol';
-for (const p of PL) p.kind = p.tag.startsWith('dwarf') ? 'Dwarf planet' : 'Planet';
+for (const p of PL) p.kind = p.tag.includes('dwarf') ? 'Dwarf planet' : 'Planet';
+for (const c of CRAFT) c.f = [['Launched', c.launched]]; /* its live numbers are added in ui.js */
 HALLEY.kind = 'Comet'; HALLEY.alias = 'halleys comet halley\u2019s comet 1p';
 
-export const PLACES = [SUN, ...PL, HALLEY, ...MOONS, ...REGIONS, ...STARS, MILKY_WAY, SGR_A, ...GALAXIES];
+export const PLACES = [SUN, ...PL, HALLEY, ...MOONS, ...CRAFT, ...REGIONS, ...STARS, MILKY_WAY, SGR_A, ...GALAXIES];
 for (const p of PLACES) p.id = p.n.toLowerCase().replace(/[\u2019*]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 export const byId = id => PLACES.find(p => p.id === id) || null;
 /* bodies in the true size view */

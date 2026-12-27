@@ -1,6 +1,6 @@
 /* Everything beyond the planets: background stars, Kuiper belt, heliopause, Oort cloud, nearby stars, galaxies.
    Each layer fades in and out by zoom depth, see band(). */
-import { S, cam, ctx } from './state.js';
+import { S, cam, ctx, chosen } from './state.js';
 import { w2s, turn } from './camera.js';
 import { label, CHOSEN, MONO } from './labels.js';
 import { PXLY, GALAXY, STARS, GALAXIES, SGR_A } from './places.js';
@@ -61,7 +61,7 @@ export function drawDeep() {
       ctx.globalAlpha = 1;
       if (R > 30 && R < H * 3) label('Milky Way', c.x, c.y - R * Math.hypot(u.y, v.y) - 10, `rgba(206,214,232,${.8 * ga})`, 80);
     }
-    if (S.sel === SGR_A) { ring(c, 9); label('Sagittarius A*', c.x, c.y - 16, 'rgba(242,194,114,.95)', CHOSEN); }
+    if (chosen(SGR_A)) { ring(c, 9); label('Sagittarius A*', c.x, c.y - 16, 'rgba(242,194,114,.95)', CHOSEN); }
     if (onScreen(sun, 40)) { ctx.strokeStyle = `rgba(242,194,114,${.85 * ga})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sun.x, sun.y, 6, 0, TAU); ctx.stroke(); label('You are here \u00b7 Sun', sun.x, sun.y - 13, `rgba(242,194,114,${.85 * ga})`, 90); }
   }
   for (const g of GALAXIES) {
@@ -69,7 +69,7 @@ export function drawDeep() {
     const al = Math.min(1, (R - 1.2) / 8);
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(g.tl); ctx.scale(1, g.ry);
     glow(R, [[0, `rgba(255,240,216,${.5 * al})`], [.25, `rgba(222,226,250,${.2 * al})`], [1, 'rgba(202,208,246,0)']]); ctx.restore();
-    if (R > 6) { hit(g, s, Math.min(R, 60)); label(g.n, s.x, s.y + R * g.ry + 16, `rgba(206,214,232,${.9 * al})`, S.sel === g ? CHOSEN : 50, { sub: g.sub, subCol: `rgba(170,180,205,${.7 * al})` }); }
+    if (R > 6) { hit(g, s, Math.min(R, 60)); label(g.n, s.x, s.y + R * g.ry + 16, `rgba(206,214,232,${.9 * al})`, chosen(g) ? CHOSEN : 50, { sub: g.sub, subCol: `rgba(170,180,205,${.7 * al})` }); }
   }
 
   const na = band(z, -6.3, -5.6, -4.3, -3.6);
@@ -79,8 +79,8 @@ export function drawDeep() {
       if (na > .4) hit(st, s, 10);
       ctx.globalAlpha = na; ctx.fillStyle = st.col; ctx.beginPath(); ctx.arc(s.x, s.y, 1.8, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
       /* Proxima sits almost on top of Alpha Centauri, so its label goes below */
-      const below = st.n.startsWith('Proxima'); if (S.sel === st) ring(s, 7);
-      label(st.n + ' \u00b7 ' + st.ly + ' ly', s.x, s.y + (below ? 18 : -11), S.sel === st ? `rgba(242,194,114,${na})` : `rgba(206,214,232,${.85 * na})`, S.sel === st ? CHOSEN : 60 - st.ly, { font: MONO });
+      const below = st.n.startsWith('Proxima'); if (chosen(st)) ring(s, 7);
+      label(st.n + ' \u00b7 ' + st.ly + ' ly', s.x, s.y + (below ? 18 : -11), chosen(st) ? `rgba(242,194,114,${na})` : `rgba(206,214,232,${.85 * na})`, chosen(st) ? CHOSEN : 60 - st.ly, { font: MONO });
     }
     ctx.fillStyle = `rgba(242,194,114,${.9 * na})`; ctx.beginPath(); ctx.arc(sun.x, sun.y, 1.8, 0, TAU); ctx.fill(); label('Sun', sun.x, sun.y - 9, `rgba(242,194,114,${.9 * na})`, 90, { font: MONO });
   }

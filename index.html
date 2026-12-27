@@ -45,6 +45,7 @@
       <button id="uniBtn">Unified scale</button>
       <div class="uniHint">sizes &amp; distances on one true scale</div>
     </div>
+    <div class="row"><button id="craftBtn" class="on" aria-pressed="true">Spacecraft</button><button id="zoneBtn" aria-pressed="false">Habitable zone</button></div>
     <div class="uniHint touch">Two fingers: pinch to zoom, twist or drag to turn.</div>
     <div class="row"><button id="zenBtn">Hide everything</button><button id="keysBtn">Shortcuts</button></div>
   </section>
@@ -81,9 +82,10 @@
     </div>
     <canvas id="ruler" tabindex="0" role="application" aria-label="Date ruler. Drag, or use the arrow keys, to move through time."></canvas>
   </section>
+  <div id="pick" class="hidden" role="status"><span id="pickMsg"></span><button id="pickStop">Cancel</button></div>
   <button id="unzen">Show controls</button>
   <div id="find" class="hidden" role="dialog" aria-label="Search">
-    <input id="q" type="text" role="combobox" aria-expanded="true" aria-controls="found" aria-autocomplete="list" placeholder="Planet, moon, star, galaxy or moment" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <input id="q" type="text" role="combobox" aria-expanded="true" aria-controls="found" aria-autocomplete="list" placeholder="Planet, moon, spacecraft, star or moment" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
     <div id="found" role="listbox" aria-label="Results"></div>
     <div id="none" role="status"></div>
   </div>
