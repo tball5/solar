@@ -14,6 +14,10 @@ import { parseLink } from './share.js';
 import { drawCompare, setCompare } from './compare.js';
 import { touring, tourTick, holdTour, end } from './tour.js';
 import { drawZoomBar } from './zoombar.js';
+import { launching, launchTick, closeLaunch, tapped } from './launch.js';
+import { posing } from './poster.js';
+import { soundTick } from './sound.js';
+import './app.js';
 import './search.js';
 import './keys.js';
 
@@ -61,18 +65,18 @@ function click(mx, my) {
   let best = null, bd = 1e9;
   /* spacecraft, moons and far-off things first: they are small, and only listed when they are easy to see */
   for (const h of [...craftHits, ...moonHits, ...deepHits]) { const d = Math.hypot(mx - h.x, my - h.y); if (d < h.r + 4 && d < bd) { bd = d; best = h.p; } }
-  if (best) { select(best); return; }
+  if (best && !launching()) { select(best); return; }
   for (const p of [...ALLB, SUN]) {
     const w = bodyPos(p), s = w2s(w.x, w.y, w.z), d = Math.hypot(mx - s.x, my - s.y);
     if (d < Math.max(p.vr * cam.z, p === SUN ? 14 : 13) && d < bd && !(best && p === SUN)) { bd = d; best = p; }
   }
-  if (best) select(best);
+  if (best) launching() ? tapped(best) : select(best);
 }
 
 /* ---- opening a shared link ---- */
 function openLink(hash = location.hash) {
   const o = parseLink(hash); if (!o) return;
-  end(false); stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone); setReal(o.real);
+  end(false); closeLaunch(false); stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone); setReal(o.real);
   if (!(o.birthday && birthday(o.birthday, true))) {
     if (o.d !== undefined) goTo(o.d); else goLive();
     solve(clock.d); setMode('map');
@@ -91,7 +95,9 @@ hooks.open = url => { setMode('map', true); reset(); openLink(url.includes('#') 
 let last = performance.now(), tick = 0;
 function frame(now) {
   const dt = Math.min(Math.max(now - last, 0) / 1000, .1), ez = 1 - Math.pow(.88, dt * 60); last = now; /* same easing at any frame rate */
-  if (S.mode === 'map') { stepClock(dt); tourTick(dt); solve(clock.d); stepCamera(dt, ez); } else if (S.mode === 'true') stepTrue(ez);
+  if (posing()) { requestAnimationFrame(frame); return; } /* hold still while a picture is being made */
+  soundTick();
+  if (S.mode === 'map') { stepClock(dt); tourTick(dt); launchTick(); solve(clock.d); stepCamera(dt, ez); } else if (S.mode === 'true') stepTrue(ez);
   stepView(ez);
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
   if (S.mode === 'map') { drawMap(now, dt); drawRuler(ez); updTime(); } else if (S.mode === 'true') drawTrue(now); else drawCompare(now, dt);
@@ -102,6 +108,6 @@ function frame(now) {
 applyScale(); solve(clock.d);
 setCtrl(innerWidth > 900 && innerHeight > 560); reset();
 new ResizeObserver(resize).observe(main);
-for (const el of [document.querySelector('header'), $('dock'), $('tour'), $('compare')]) new ResizeObserver(() => { insets(); }).observe(el);
+for (const el of [document.querySelector('header'), $('dock'), $('tour'), $('compare'), $('launch')]) new ResizeObserver(() => { insets(); }).observe(el);
 resize(); openLink();
 requestAnimationFrame(frame);

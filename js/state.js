@@ -21,6 +21,7 @@ export const S = {
   craft: false, zone: false, real: false, /* spacecraft, habitable zone and realistic planets on or off */
   compare: [], /* the worlds in Compare mode */
   guest: null, /* the one spacecraft a moment is about, shown even when the rest are off */
+  poster: null, /* set while a picture to save is being drawn: see poster.js */
   pace: 1, /* how leisurely flights are: tours take their time */
   sel: null, follow: false, flown: null, interacted: false,
   W: 0, H: 0, dpr: 1, VX: 0, VY: 0, headH: 0

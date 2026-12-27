@@ -9,6 +9,7 @@ let queue = [], covered = [], n = 0;
 export function label(text, x, y, col, rank, { font = SANS, sub, subCol, below = 0 } = {}) { queue.push({ text, x, y, col, rank, font, sub, subCol, below }); }
 export function writeLabels() {
   if (n++ % 15 === 0) covered = [...document.querySelectorAll('.foot, .zoomctl button, .zt')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]);
+  if (S.poster) { if (!S.poster.names) { queue = []; return; } covered = [[0, S.H - 62, S.W * .7, S.H]]; n = 0; }
   const taken = covered.slice(); ctx.textAlign = 'center';
   queue.sort((a, b) => b.rank - a.rank);
   for (const l of queue) {

@@ -1,17 +1,21 @@
 /* Search: type a name, fly there. */
+import { S } from './state.js';
 import { PLACES } from './places.js';
 import { MOMENTS } from './moments.js';
 import { $, select, setZen } from './ui.js';
 import { visit } from './timebar.js';
 import { TOURS } from './tours.js';
 import { start } from './tour.js';
+import { openLaunch } from './launch.js';
+import { openPoster } from './poster.js';
 
 const box = $('find'), q = $('q'), found = $('found'), none = $('none');
 const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const ITEMS = [
   ...PLACES.map(p => ({ n: p.n, kind: p.kind === 'Moon' ? 'Moon of ' + p.host : p.kind, go: () => select(p), alias: p.alias })),
   ...MOMENTS.map(m => ({ n: m.n, kind: 'Moment \u00b7 ' + m.at.slice(0, 4), go: () => visit(m), alias: m.at.slice(0, 4) })),
-  ...TOURS.map(t => ({ n: t.n, kind: 'Guided tour', go: () => start(t), alias: t.alias }))
+  ...TOURS.map(t => ({ n: t.n, kind: 'Guided tour', go: () => start(t), alias: t.alias })),
+  { n: 'Launch a probe', kind: 'Game', go: () => openLaunch(S.sel), alias: 'rocket mission space travel' }, { n: 'Save a picture', kind: 'Tool', go: openPoster, alias: 'poster wallpaper photo print 4k image' }
 ].map(i => ({ ...i, name: plain(i.n), all: ' ' + plain([i.n, i.alias, i.kind].join(' ')) }));
 
 /* best first: exact name, start of the name, start of any word, anywhere */

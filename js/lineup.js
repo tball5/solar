@@ -18,7 +18,8 @@ export function drawTrue(now){const{W,H,VX,VY}=S;ctx.fillStyle='#05070F';ctx.fil
 const z=tc.z,y0=(0-tc.y)*z+VY;
 const scx=(TL.sunCx-tc.x)*z+VX,sR=TL.sunR*z;
 if(scx+sR*1.06>0&&scx-sR*1.06<W){const g=ctx.createRadialGradient(scx,y0,sR*.85,scx,y0,sR*1.06);g.addColorStop(0,'#FFCF7A');g.addColorStop(.85,'#FFC468');g.addColorStop(1,'rgba(255,170,80,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(scx,y0,sR*1.06,0,6.283);ctx.fill();}
-ctx.textAlign='left';ctx.fillStyle='rgba(206,214,232,.85)';ctx.font='12px "IBM Plex Mono",monospace';ctx.fillText('Sun \u00b7 1,392,700 km',14,S.headH+18);
+const plain=S.poster&&!S.poster.names;ctx.textAlign='left';ctx.fillStyle='rgba(206,214,232,.85)';ctx.font='12px "IBM Plex Mono",monospace';/* a saved picture has it beside the sun, not across it */
+if(!plain){const ty=S.poster?26:S.headH+18,up=y0-ty;ctx.fillText('Sun \u00b7 1,392,700 km',S.poster?Math.max(26,scx+Math.sqrt(Math.max(0,sR*sR*1.12-up*up))+12):14,ty);}
 ctx.textAlign='center';trueHits=[];const ends=[]; /* how far right each row of names reaches */
 for(const it of TL.items){const p=it.p,r=Math.max(it.pr*z,1),s={x:(it.x-tc.x)*z+VX,y:y0};
 if(s.x<-r-90||s.x>W+r+90)continue;
@@ -28,6 +29,7 @@ ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(s.x,s.y,r,0,6.283);ctx.fill();
 if(r>15)surface(p,s,r);if(r>2.5)shade(s,r,0);
 if(p.n==='Saturn'&&r>2)rings(s,r,0,Math.PI);}
 if(real)paint(p,s.x,s.y,r,posed(world(p).tilt||0,FACE[p.n]||0),SIDE,{alpha:real});
+if(plain)continue;
 const km=z>.75||S.sel===p,text=p.d.toLocaleString()+' km',kmFont='10.5px "IBM Plex Mono",monospace',nameFont='11px "Space Grotesk",sans-serif';
 let half=0;if(km){ctx.font=kmFont;half=ctx.measureText(text).width/2;}ctx.font=nameFont;half=Math.max(half,ctx.measureText(p.n).width/2)+4;
 /* each name goes in the first row with room, and big planets push theirs down */
@@ -36,6 +38,7 @@ const ly=y0+24+row*step;
 ctx.fillStyle=S.sel===p?'#F2C272':'rgba(206,214,232,.85)';ctx.fillText(p.n,s.x,ly);
 ctx.fillStyle='rgba(170,180,205,.6)';ctx.font=kmFont;if(km)ctx.fillText(text,s.x,ly+14);
 trueHits.push({x:s.x,y:y0,r:Math.max(r,12),p:p});}
+if(S.poster)return;
 ctx.fillStyle='rgba(170,180,205,.55)';ctx.font='11px "Space Grotesk",sans-serif';if(phone()){ctx.textAlign='left';ctx.fillText('Sizes at true ratio \u00b7 distances not to scale',14,S.headH+36);}else ctx.fillText('Sizes at true ratio \u00b7 distances not to scale',W/2,H-14);}
 export function panTrue(dx,dy){tgoal=null;tc.x-=dx/tc.z;tc.y-=dy/tc.z;}
 export function stepTrue(ez){if(!tgoal)return;tc.x+=(tgoal.x-tc.x)*ez;tc.y+=(tgoal.y-tc.y)*ez;tc.z*=Math.pow(tgoal.z/tc.z,ez);}
