@@ -30,6 +30,8 @@ function slide(c, dx, dy) {
 export function insets() {
   const dock = $('dock'), panel = $('panel'), ctrl = $('ctrl'), { W, H } = S, set = (k, v) => main.style.setProperty(k, v + 'px');
   inT = S.headH = header.offsetHeight; inB = dock.offsetHeight ? dock.offsetTop : H;
+  const tour = $('tour'); if (tour.offsetHeight) inB = tour.offsetTop;
+  const cmp = $('compare'); if (cmp.offsetHeight && cmp.offsetTop > H * .3) inB = cmp.offsetTop;
   const under = H - inB;
   set('--top', inT); set('--dock', under);
   midX = (H <= 500 && panel.offsetWidth ? panel.offsetLeft : W) / 2;
@@ -52,7 +54,7 @@ function fly() {
     const b0 = (w1 * w1 - w0 * w0 + r2 * r2 * u1 * u1) / (2 * w0 * r2 * u1), b1 = (w1 * w1 - w0 * w0 - r2 * r2 * u1 * u1) / (2 * w1 * r2 * u1);
     f.r0 = -Math.asinh(b0); f.S = (-Math.asinh(b1) - f.r0) / RHO;
   }
-  f.dur = Math.min(4.5, Math.max(.5, f.S * .42));
+  f.dur = S.pace * Math.min(4.5, Math.max(.5, f.S * .42));
   flight = reduced || !(f.S > 1e-3) || !isFinite(f.S) ? null : f;
   if (reduced) Object.assign(cam, tgt);
 }
@@ -67,7 +69,8 @@ function stepFlight(dt) {
   cam.z = freeSide() / w;
 }
 /* hand control back at once when someone grabs the map mid-flight */
-export function grab() { if (!flight) return; flight = null; tgt.z = cam.z; if (!S.follow) Object.assign(tgt, cam); }
+export const hands = { on: null }; /* called whenever someone moves the map themselves */
+export function grab() { if (hands.on) hands.on(); if (!flight) return; flight = null; tgt.z = cam.z; if (!S.follow) Object.assign(tgt, cam); }
 
 export function home() { S.interacted = false; Object.assign(tgt, { x: 0, y: 0, h: 0, z: fitZ() }); fly(); }
 export function flyTo(p, zoom) {
@@ -98,7 +101,7 @@ export function pan(dx, dy) {
   slide(cam, -dx / cam.z, -dy / cam.z); tgt.x = cam.x; tgt.y = cam.y; tgt.h = cam.h;
 }
 /* turn the view by degrees */
-export function orbit(yaw, tilt) { S.yaw += yaw; S.tilt = Math.min(180, Math.max(0, S.tilt + tilt)); }
+export function orbit(yaw, tilt) { if (hands.on) hands.on(); S.yaw += yaw; S.tilt = Math.min(180, Math.max(0, S.tilt + tilt)); }
 /* set an absolute heading, going the short way round */
 export function face(yaw, tilt) { S.yaw = yaw + 360 * Math.round((S.yaw - yaw) / 360); S.tilt = tilt; }
 

@@ -2,6 +2,7 @@
 import { S, cam, tgt } from './state.js';
 import { byId } from './places.js';
 import { measurable } from './measure.js';
+import { comparable } from './worlds.js';
 import { clock } from './clock.js';
 import { toDays, toMs } from './ephemeris.js';
 import { freeSide } from './camera.js';
@@ -11,6 +12,7 @@ const num = v => String(Number(v.toPrecision(7)));
 export function link(birthday) {
   const p = new URLSearchParams();
   if (birthday) p.set('birthday', birthday);
+  else if (S.mode === 'compare') return location.origin + location.pathname + '#compare=' + S.compare.map(p => p.id).join(',');
   else {
     if (!clock.live) p.set('t', new Date(toMs(clock.d)).toISOString().slice(0, 16) + 'Z');
     if (S.sel && S.sel.pair) p.set('measure', S.sel.ends.map(b => b.id).join(',')); else if (S.sel) p.set('body', S.sel.id);
@@ -35,6 +37,7 @@ export function parseLink(hash) {
   if (/^\d{4}-\d\d-\d\d$/.test(p.get('birthday') || '')) out.birthday = p.get('birthday');
   out.body = byId(p.get('body'));
   const ends = (p.get('measure') || '').split(',').map(byId); if (ends.length === 2 && ends[0] !== ends[1] && ends.every(measurable)) out.measure = ends;
+  const set = [...new Set((p.get('compare') || '').split(',').map(byId))].filter(comparable); if (set.length) out.compare = set.slice(0, 4);
   out.craft = p.get('craft') === 'on'; const guest = byId(p.get('craft')); out.guest = guest && guest.craft ? guest : null; out.zone = p.get('zone') === 'on';
   out.size = p.get('view') === 'size';
   out.dist = p.get('scale') === 'true' || p.get('scale') === 'unified' ? 'true' : 'compressed'; out.unified = p.get('scale') === 'unified';

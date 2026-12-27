@@ -34,11 +34,11 @@ export function lightTime(s) {
 const tiltWord = d => { return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'bottom' : 'below'; };
 const sizeWord = () => S.unified ? 'unified' : S.sizeS === 1 ? 'true ratio' : S.sizeS === 0 ? 'exaggerated' : Math.round(S.sizeS * 100) + '% true';
 export function updHud() {
-  if (S.mode === 'true') return;
+  if (S.mode !== 'map') return;
   let s = '<span class="scale">' + (S.dist === 'true' ? 'true distance' : 'compressed \u221aAU') + (S.unified ? ' \u00b7 unified' : '') + ' \u00b7 view \u2248 ' + fmtDist(viewAU()) + '<br></span>';
   const p = S.sel;
   if (p && p.pair) s += '<b>' + p.n + '</b>';
-  else if (p && p !== SUN && !p.region) {
+  else if (p && p.n && p !== SUN && !p.region) {
     s += '<b>' + p.n + '</b> \u00b7 ';
     if (p.ly) s += (p.ly < 1e6 ? p.ly.toLocaleString() : p.ly / 1e6 + ' million') + ' light-years away';
     else if (p.craft && !flying(p, day)) s += 'launches ' + p.launched;
@@ -54,7 +54,8 @@ export function updHud() {
 /* ---- fact panel ---- */
 export function openFacts(o) { panel.classList.toggle('hidden', !o); openPanel.classList.toggle('show', !o); if (o && phone()) setCtrl(false); insets(); }
 /* what other parts of the page add: extra buttons on fact cards, and what to do with the next thing picked */
-export const hooks = { actions: () => [], pick: null };
+/* compare, enterCompare: Compare mode. open: show a view from a link. */
+export const hooks = { actions: () => [], pick: null, compare: null, enterCompare: null, open: null, tours: () => [] };
 let live = []; /* numbers on the open card that keep changing */
 /* title, text and stats are our own strings, never anything from a link or an input. A stat can be a function, to keep it up to date. */
 export function card({ title, tag = '', text, stats, actions = [] }, open = true) {
@@ -75,7 +76,8 @@ const showFacts = p => card({ title: p.n, tag: p.tag, text: p.desc, stats: p.cra
 const showOverview = open => card({
   title: 'The solar system',
   text: 'Everything here is where it really is at the time shown below. Click any planet to fly to it, or search for a moon, spacecraft, star or galaxy. Drag the speed slider to set everything moving, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
-  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 6 dwarfs'], ['Known moons', '450+'], ['Belt asteroids', '1.3 million+'], ['Spacecraft', '7, in Controls'], ['Light, sun\u2192Eris', '9.4 hours']]
+  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 6 dwarfs'], ['Known moons', '450+'], ['Belt asteroids', '1.3 million+'], ['Spacecraft', '7, in Controls'], ['Light, sun\u2192Eris', '9.4 hours']],
+  actions: hooks.tours()
 }, open);
 openPanel.onclick = () => panel.childElementCount ? openFacts(true) : showOverview(true);
 
@@ -91,9 +93,12 @@ export function mark(p) {
     if (on) chips.scrollTo({ left: c.el.offsetLeft - chips.offsetLeft - (chips.clientWidth - c.el.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
   }
 }
+/* highlight everything being compared */
+export function markMany(list) { for (const c of chipEls) c.el.classList.toggle('active', list.includes(c.p)); }
 export function peek(p) { mark(p); showFacts(p); }
 export function select(p) {
   if (hooks.pick) { hooks.pick(p); return; }
+  if (S.mode === 'compare') { hooks.compare(p); return; }
   if (p.craft) {
     if (!flying(p, clock.d)) { goLive(); solve(clock.d); toast(p.n + ' hadn\u2019t launched yet, so this is today'); }
   }
@@ -110,14 +115,17 @@ export function setCtrl(o) { ctrl.classList.toggle('hidden', !o); ctrlBtn.classL
 ctrlBtn.onclick = () => setCtrl(ctrl.classList.contains('hidden'));
 
 export function setMode(m, next) {
-  S.mode = m; document.body.classList.toggle('lineup', m === 'true'); insets();
-  $('mapTab').classList.toggle('on', m === 'map'); $('lineupTab').classList.toggle('on', m === 'true');
-  if (m === 'true') fitTrue(); else if (!next && S.sel && S.sel !== S.flown) flyTo(S.sel);
+  const was = S.mode; S.mode = m; document.body.classList.toggle('lineup', m !== 'map'); document.body.classList.toggle('compare', m === 'compare');
+  if (m === 'compare') hooks.enterCompare(); else if (was === 'compare') mark(S.sel);
+  insets();
+  $('mapTab').classList.toggle('on', m === 'map'); $('lineupTab').classList.toggle('on', m === 'true'); $('compareTab').classList.toggle('on', m === 'compare');
+  if (m === 'true') fitTrue(); else if (m === 'map' && !next && S.sel && S.sel !== S.flown) flyTo(S.sel);
   updHud();
 }
 const pick = m => { setMode(m); if (phone()) setCtrl(false); };
 $('mapTab').onclick = () => pick('map');
 $('lineupTab').onclick = () => pick('true');
+$('compareTab').onclick = () => pick('compare');
 
 /* phones have no room for a second row of buttons, so the view switch and Share live in Controls there */
 const narrow = window.matchMedia('(max-width:640px)'), views = $('views'), shareBtn = $('shareBtn');
@@ -164,7 +172,7 @@ $('zenBtn').onclick = () => setZen(true);
 $('unzen').onclick = () => setZen(false);
 export const showKeys = () => card({
   title: 'Keyboard shortcuts', text: 'You can also drag to move, right-drag to turn, and scroll to zoom.',
-  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Hide everything', 'H'], ['Reset', 'R']]
+  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Hide everything', 'H'], ['Reset', 'R']]
 });
 $('keysBtn').onclick = showKeys;
 

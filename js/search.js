@@ -3,16 +3,19 @@ import { PLACES } from './places.js';
 import { MOMENTS } from './moments.js';
 import { $, select, setZen } from './ui.js';
 import { visit } from './timebar.js';
+import { TOURS } from './tours.js';
+import { start } from './tour.js';
 
 const box = $('find'), q = $('q'), found = $('found'), none = $('none');
 const plain = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u2019']/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const ITEMS = [
   ...PLACES.map(p => ({ n: p.n, kind: p.kind === 'Moon' ? 'Moon of ' + p.host : p.kind, go: () => select(p), alias: p.alias })),
-  ...MOMENTS.map(m => ({ n: m.n, kind: 'Moment \u00b7 ' + m.at.slice(0, 4), go: () => visit(m), alias: m.at.slice(0, 4) }))
+  ...MOMENTS.map(m => ({ n: m.n, kind: 'Moment \u00b7 ' + m.at.slice(0, 4), go: () => visit(m), alias: m.at.slice(0, 4) })),
+  ...TOURS.map(t => ({ n: t.n, kind: 'Guided tour', go: () => start(t), alias: t.alias }))
 ].map(i => ({ ...i, name: plain(i.n), all: ' ' + plain([i.n, i.alias, i.kind].join(' ')) }));
 
 /* best first: exact name, start of the name, start of any word, anywhere */
-function score(i, t) { return i.name === t ? 0 : i.name.startsWith(t) ? 1 : i.all.includes(' ' + t) ? 2 : i.all.includes(t) ? 3 : t.split(' ').every(w => i.all.includes(' ' + w)) ? 4 : 9; }
+function score(i, t) { return i.name === t ? 0 : i.name.startsWith(t) ? 1 : (' ' + i.name).includes(' ' + t) ? 1.5 : i.all.includes(' ' + t) ? 2 : i.all.includes(t) ? 3 : t.split(' ').every(w => i.all.includes(' ' + w)) ? 4 : 9; }
 let hits = [], at = 0, back = null;
 function show() {
   const t = plain(q.value); hits = t ? ITEMS.map(i => [score(i, t), i]).filter(x => x[0] < 9).sort((a, b) => a[0] - b[0]).map(x => x[1]) : ITEMS;

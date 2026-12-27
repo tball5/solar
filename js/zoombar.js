@@ -11,7 +11,7 @@ const NAMES = [[1e-4, 'up close'], [.05, 'moons'], [6, 'inner planets'], [110, '
 const pos = z => (Math.log(MAXZ()) - Math.log(z)) / (Math.log(MAXZ()) - Math.log(MINZ));
 let key = '', last = '', h = 0;
 export function drawZoomBar() {
-  if (S.mode === 'true') return;
+  if (S.mode !== 'map') return;
   const k = [S.W, S.dist, S.unified, bar.clientHeight].join();
   if (k !== key) {
     key = k; h = bar.clientHeight; bar.classList.toggle('tiny', h < 110); ticks.textContent = ''; let prev = -99;
