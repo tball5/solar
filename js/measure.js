@@ -14,7 +14,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 /* ---- choosing two things ---- */
 let from = null;
 export function startMeasure(p) {
-  if (S.mode !== 'map') setMode('map', true);
+  if (S.mode !== 'map') setMode('map', true); if (hooks.leave) hooks.leave();
   from = measurable(p) ? p : EARTH; pulse = null;
   $('pickMsg').textContent = `From ${the(from.n)} to\u2026 pick anything on the map, or search.`; $('pick').classList.remove('hidden');
   if (phone()) openFacts(false);

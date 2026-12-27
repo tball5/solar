@@ -5,7 +5,7 @@ import { PLACES } from './places.js';
 import { STOPS, clock, date, today, goLive, goTo, scrub, togglePlay, setSpeed, sliderAt, rulerScale, speedName, reverse } from './clock.js';
 import { toDays, toMs, moonPosition, AU_KM, LIGHT_AU_PER_DAY, DMIN, DMAX } from './ephemeris.js';
 import { flyTo, freeSide, insets, phone } from './camera.js';
-import { $, card, mark, reset, setMode, setScale, setCtrl, lightTime, share } from './ui.js';
+import { $, hooks, card, mark, reset, setMode, setScale, setCtrl, lightTime, share } from './ui.js';
 import { link } from './share.js';
 import { MOMENTS } from './moments.js';
 
@@ -105,6 +105,7 @@ for (const m of MOMENTS) {
   b.onclick = () => { setTravel(false); visit(m); }; $('moments').append(b);
 }
 export function visit(m) {
+  if (hooks.leave) hooks.leave();
   if (S.mode !== 'map') setMode('map', true);
   const body = PLACES.find(b => b.n === m.body) || null, earth = PL[2], stats = [];
   goTo(toDays(Date.parse(m.at))); solve(clock.d);
@@ -115,7 +116,7 @@ export function visit(m) {
     stats.push([who, au < .01 ? (Math.round(au * AU_KM / 1000) * 1000).toLocaleString() + ' km' : au.toFixed(2) + ' AU'], ['Light takes', light(au)]);
   }
   if (!body) reset(false);
-  S.guest = PLACES.find(b => b.craft && b.n === m.craft) || null;
+  S.guest = PLACES.find(b => b.craft && b.n === m.craft) || null; S.moonsOf = body && body.moons ? body : null;
   card({ title: m.n, tag: fmtDay(date()), text: m.text, stats, actions: [backToday] });
   if (!body) return;
   if (m.au || m.unified) { was = was || [S.dist, S.unified]; setScale('true', !!m.unified); } else scaleBack();
@@ -125,6 +126,7 @@ export function visit(m) {
 /* ---- birthdays: the date stays on this page unless someone copies the link ---- */
 export function birthday(day, shared) {
   const t = parseDay(day), now = Date.now(); if (!t || +t > now + 432e5) return false;
+  if (hooks.leave) hooks.leave();
   const years = Math.max(0, now - t) / 864e5 / 365.25636, km = years * 939.9e6;
   if (S.mode !== 'map') setMode('map', true);
   goTo(toDays(+t)); solve(clock.d); reset(false);

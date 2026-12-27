@@ -1,5 +1,5 @@
 /* The orbit map. */
-import{S,cam,ctx,bodyPos,moonOffset,orbitPt,sunAU,maxExt,chosen,blurred,plutoCentre}from'./state.js';
+import{S,cam,ctx,bodyPos,moonOffset,orbitPt,sunAU,maxExt,chosen,moonShown,blurred,plutoCentre}from'./state.js';
 import{PL,SUN,HALLEY,ALLB}from'./bodies.js';
 import{MOON_ORBITS,PLUTO_SHARE}from'./ephemeris.js';
 import{SATURN_POLE}from'./places.js';
@@ -14,7 +14,7 @@ import{realness,paint}from'./photo.js';
 import{facing}from'./facing.js';
 import{rate}from'./clock.js';
 import{world}from'./worlds.js';
-import{drawProbe,probe}from'./probe.js';
+import{drawProbe}from'./probe.js';
 const BELT=[];for(let i=0;i<650;i++){const au=2.1+Math.random()*1.2;BELT.push({au:au,th:Math.random()*6.283,per:Math.pow(au,1.5),up:(Math.random()-.5)*.3,s:Math.random()*1.1+.5,al:.12+Math.random()*.33});}
 const minR=()=>S.unified?.5:1.6-1.1*S.sizeS;
 /* Stroke an orbit, splitting only the on-screen arcs until they sit within .2px of the true curve. */
@@ -34,7 +34,7 @@ export let moonHits=[];
 /* the real thing, facing the way it does right now with the sun where it is. wp: where it is on the map */
 function photo(p,wp,s,r,alpha){const f=facing(p.n,clock.d),v=q=>turn(q.x,q.y,q.z);paint(p,s.x,s.y,r,{pole:v(f.pole),prime:v(f.prime),east:v(f.east)},v({x:-wp.x,y:-wp.y,z:-wp.z}),{alpha,blur:Math.min(1,Math.max(0,Math.abs(rate())*24/world(p).h-1.2))});}
 const NAME='rgba(206,214,232,.85)';
-function drawMoon(m,wp,ang,behind){if(probe.flight)return;const r=m.r*cam.z,clear=m.a*cam.z>(m.far?120:26);if(r<=.55&&!clear&&!chosen(m))return;/* tiny moons show as a dot once they stand clear of their planet */
+function drawMoon(m,wp,ang,behind){if(!moonShown(m))return;const r=m.r*cam.z,clear=m.a*cam.z>(m.far?120:26);if(r<=.55&&!clear&&!chosen(m))return;/* tiny moons show as a dot once they stand clear of their planet */
 const o=moonOffset(m);if(turn(o.x,o.y,o.z).d<0!==behind)return;
 const at=q=>w2s(wp.x+q.x,wp.y+q.y,wp.z+q.z),P=360/MOON_ORBITS[m.n].n,reach=m.a*cam.z*1.1+20,h=at({x:0,y:0,z:0}),pair=m.n==='Charon';
 if(h.x<-reach||h.x>S.W+reach||h.y<-reach||h.y>S.H+reach)return;
@@ -57,6 +57,10 @@ function drawZone(){const px=au=>(S.dist==='true'?64*au:64*Math.sqrt(au))*cam.z,
 ctx.save();ctx.translate(c.x,c.y);ctx.scale(1,ct);const g=ctx.createRadialGradient(0,0,i*.94,0,0,o*1.05);g.addColorStop(0,'rgba(110,200,140,0)');g.addColorStop(.12,'rgba(110,200,140,.2)');g.addColorStop(.8,'rgba(110,200,140,.13)');g.addColorStop(1,'rgba(110,200,140,0)');
 ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,o*1.05,0,6.283);ctx.arc(0,0,i*.94,0,6.283,true);ctx.fill();ctx.restore();
 if(o>60)label('habitable zone',c.x,c.y+(o+i)/2*ct+4,'rgba(140,215,165,.9)',3);}
+/* which way is north, once the view is tilted: from straight above, it points at you */
+function drawNorth(ss,sr){if(S.sinT<.17||cam.z>2.5||cam.z<2e-3||S.poster&&!S.poster.names)return;const a=ss.y-sr*1.1-24,b=a-12-46*S.sinT;
+ctx.strokeStyle=ctx.fillStyle='rgba(160,185,235,.75)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ss.x,a);ctx.lineTo(ss.x,b);ctx.stroke();ctx.beginPath();ctx.moveTo(ss.x,b-7);ctx.lineTo(ss.x-4,b+1);ctx.lineTo(ss.x+4,b+1);ctx.fill();
+label('north',ss.x,b-13,'rgba(160,185,235,.95)',SUN.d-1);}
 export function drawMap(now,dt){const{W,H}=S;moonHits=[];ctx.fillStyle='#05070F';ctx.fillRect(0,0,W,H);drawStars(now,starFade());drawDeep();if(S.zone)drawZone();
 if(maxExt()*cam.z>1.5)for(const p of ALLB){ctx.strokeStyle=chosen(p)?'rgba(165,190,240,.42)':(p===HALLEY?'rgba(170,205,230,.18)':'rgba(150,170,215,.16)');ctx.lineWidth=1;strokeOrbit(p);}
 drawPaths();
@@ -86,4 +90,4 @@ if(p.moons)for(const m of p.moons)drawMoon(m,wp,ang,false);
 if(chosen(p)&&!(real&&r>40)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
 if(p.apx*cam.z>18||chosen(p))label(p.n,s.x,s.y-(p.n==='Saturn'&&r>8?ringTop(r):r)-8,NAME,chosen(p)?CHOSEN:p.d,{below:2*r+24});}
 if(cam.z<2.5&&cam.z>2e-3)label('Sun',ss.x,ss.y-sr*1.1-8,NAME,SUN.d);
-drawCraft();drawProbe();drawMeasure(dt);writeLabels();}
+drawNorth(ss,sr);drawCraft();drawProbe();drawMeasure(dt);writeLabels();}

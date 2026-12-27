@@ -3,6 +3,7 @@ import { S, cam, tgt, applyScale, solve, moonOffset, MAXZ, sunAU, gapAU, realAt,
 import { PL, SUN, HALLEY } from './bodies.js';
 import { AU_KM, LIGHT_AU_PER_DAY, distance } from './ephemeris.js';
 import { flying } from './craft.js';
+import { ROCKETS } from './transfer.js';
 import { clock, goLive } from './clock.js';
 import { inLineup } from './places.js';
 import { home, flyTo, insets, phone, face } from './camera.js';
@@ -33,7 +34,7 @@ export function lightTime(s) {
   if (m < 2880) return Math.floor(m / 60) + ' h ' + m % 60 + ' min'; const y = s / 31557600;
   return y < 1 ? Math.round(m / 1440) + ' days' : y < 100 ? y.toFixed(1) + ' years' : y < 1e6 ? Number(y.toPrecision(3)).toLocaleString() + ' years' : (y / 1e6).toFixed(1) + ' million years';
 }
-const tiltWord = d => { return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'bottom' : 'below'; };
+const tiltWord = d => { return d === 0 ? 'north' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'south' : 'below'; };
 const sizeWord = () => S.unified ? 'unified' : S.sizeS === 1 ? 'true ratio' : S.sizeS === 0 ? 'exaggerated' : Math.round(S.sizeS * 100) + '% true';
 export function updHud() {
   if (S.mode !== 'map') return;
@@ -57,10 +58,12 @@ export function updHud() {
 export function openFacts(o) { panel.classList.toggle('hidden', !o); openPanel.classList.toggle('show', !o); if (o && phone()) setCtrl(false); insets(); }
 /* what other parts of the page add: extra buttons on fact cards, and what to do with the next thing picked */
 /* compare, enterCompare: Compare mode. open: show a view from a link. */
-export const hooks = { actions: () => [], pick: null, compare: null, enterCompare: null, open: null, tours: () => [] };
+/* leave: something else needs the panel, so close Launch a probe. aim: it decides what picking does. frame: what Reset does. */
+export const hooks = { leave: null, aim: null, frame: null, actions: () => [], pick: null, compare: null, enterCompare: null, open: null, tours: () => [] };
 let live = []; /* numbers on the open card that keep changing */
 /* title, text and stats are our own strings, never anything from a link or an input. A stat can be a function, to keep it up to date. */
 export function card({ title, tag = '', text, stats, actions = [] }, open = true) {
+  if (open && hooks.leave) hooks.leave();
   panel.innerHTML = '<button class="x" aria-label="Close panel">\u2715</button><h2>' + title + '<small>' + tag + '</small></h2><p>' + text + '</p>'
     + (stats.length ? '<div class="stats">' + stats.map(kv => '<div class="stat"><span>' + kv[0] + '</span><b>' + (typeof kv[1] === 'function' ? kv[1]() : kv[1]) + '</b></div>').join('') + '</div>' : '') + '<div class="acts"></div>';
   const cells = panel.querySelectorAll('.stat b'); live = stats.map((kv, i) => [cells[i], kv[1]]).filter(x => typeof x[1] === 'function');
@@ -84,15 +87,15 @@ const showOverview = open => card({
 openPanel.onclick = () => panel.childElementCount ? openFacts(true) : showOverview(true);
 
 /* ---- choosing a body ---- */
-const chipEls = [SUN, ...PL, HALLEY].map(p => {
-  const b = document.createElement('button'); b.className = 'chip' + (p === HALLEY ? ' noLineup' : ''); b.textContent = p.n; b.onclick = () => select(p); chips.append(b);
+const chipEls = [SUN, ...PL.flatMap(p => p === EARTH ? [p, ...p.moons] : [p]), HALLEY].map(p => {
+  const b = document.createElement('button'); b.className = 'chip' + (p === HALLEY ? ' noLineup' : p.host ? ' onlyCompare' : p.n in ROCKETS ? ' goal' : ''); b.textContent = p.n; b.onclick = () => select(p); chips.append(b);
   return { p, el: b };
 });
 export function mark(p) {
   S.sel = p;
   for (const c of chipEls) {
     const on = c.p === p; c.el.classList.toggle('active', on);
-    if (on) chips.scrollTo({ left: c.el.offsetLeft - chips.offsetLeft - (chips.clientWidth - c.el.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
+    if (on && c.el.offsetWidth) chips.scrollTo({ left: c.el.offsetLeft - chips.offsetLeft - (chips.clientWidth - c.el.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
   }
 }
 /* highlight everything being compared */
@@ -100,17 +103,19 @@ export function markMany(list) { for (const c of chipEls) c.el.classList.toggle(
 export function peek(p) { mark(p); showFacts(p); }
 export function select(p) {
   if (hooks.pick) { hooks.pick(p); return; }
+  if (hooks.aim && hooks.aim(p)) return;
   if (S.mode === 'compare') { hooks.compare(p); return; }
   if (p.craft) {
     if (!flying(p, clock.d)) { goLive(); solve(clock.d); toast(p.n + ' hadn\u2019t launched yet, so this is today'); }
   }
   if (p.zone) setZone(true);
+  if (S.moonsOf && S.moonsOf !== p) S.moonsOf = null;
   if (S.mode === 'true' && !inLineup(p)) setMode('map', p);
   if (p.trueDist) setScale('true', S.unified);
   peek(p); if (S.mode === 'map') flyTo(p); else centerTrue(p);
 }
 /* flat: also look straight down again */
-export function reset(flat = true) { mark(null); S.guest = null; S.flown = null; S.follow = false; if (flat) face(0, 0); showOverview(!phone()); home(); }
+export function reset(flat = true) { if (hooks.frame && hooks.frame()) return; mark(null); S.guest = S.moonsOf = null; S.flown = null; S.follow = false; if (flat) face(0, 0); showOverview(!phone()); home(); }
 
 /* ---- controls ---- */
 export function setCtrl(o) { ctrl.classList.toggle('hidden', !o); ctrlBtn.classList.toggle('on', o); ctrlBtn.setAttribute('aria-expanded', o); if (o && phone()) openFacts(false); insets(); }
@@ -151,6 +156,13 @@ $('compTab').onclick = () => setScale('compressed', false);
 $('trueDistTab').onclick = () => setScale('true', S.unified);
 
 export function setCraft(on) { S.craft = on; if (!on) S.guest = null; $('craftBtn').classList.toggle('on', on); $('craftBtn').setAttribute('aria-pressed', on); }
+export function setMoons(on) { S.moons = on; S.moonsOf = null; $('moonsBtn').classList.toggle('on', on); $('moonsBtn').setAttribute('aria-pressed', on); }
+/* switched on by hand: move so they can be seen, or say how to */
+export function toggleMoons() {
+  setMoons(!S.moons); const p = S.sel && (S.sel.moons ? S.sel : S.sel.planet); if (S.mode !== 'map') return;
+  if (S.moons && !p) toast('Moons on. Pick a planet to see them.'); else if (S.follow && S.sel.moons) flyTo(S.sel);
+}
+$('moonsBtn').onclick = toggleMoons;
 export function setZone(on) { S.zone = on; $('zoneBtn').classList.toggle('on', on); $('zoneBtn').setAttribute('aria-pressed', on); }
 export function setReal(on) {
   if (on && !photosWork()) { toast('This browser can\u2019t show realistic planets.'); on = false; }
@@ -171,16 +183,15 @@ $('soundBtn').onclick = toggleSound;
 $('craftBtn').onclick = () => setCraft(!S.craft);
 $('zoneBtn').onclick = () => setZone(!S.zone);
 
-let angles = '';
-/* keep the sliders in step with turning by hand; skips a slider while it is being dragged */
+let angles = -1;
+/* keep the slider in step with tilting by hand */
 function showAngles() {
-  const t = Math.round(S.tilt), y = Math.round((S.yaw % 360 + 360) % 360) % 360, k = t + ',' + y; if (k === angles) return; angles = k;
-  if (+$('tilt').value !== t) $('tilt').value = t; if (+$('turn').value !== y) $('turn').value = y;
-  $('tiltOut').textContent = t + '\u00b0 ' + tiltWord(t); $('turnOut').textContent = y + '\u00b0';
+  const t = Math.round(S.tilt); if (t === angles) return; angles = t;
+  if (+$('tilt').value !== t) $('tilt').value = t;
+  $('tiltOut').textContent = t + '\u00b0 ' + tiltWord(t);
 }
 export function exaggerate(v) { S.sizeS = 1 - v / 100; applyScale(); $('size').value = v; $('sizeOut').textContent = sizeWord(); }
 $('tilt').addEventListener('input', e => { S.tilt = +e.target.value; showAngles(); });
-$('turn').addEventListener('input', e => { face(+e.target.value, S.tilt); showAngles(); });
 $('size').addEventListener('input', e => exaggerate(+e.target.value));
 $('resetBtn').onclick = () => { if (S.mode === 'true') fitTrue(); else reset(); };
 
@@ -190,7 +201,7 @@ $('zenBtn').onclick = () => setZen(true);
 $('unzen').onclick = () => setZen(false);
 export const showKeys = () => card({
   title: 'Keyboard shortcuts', text: 'You can also drag to move, right-drag to turn, and scroll to zoom.',
-  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Realistic planets', 'P'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Launch a probe', 'B'], ['Save a picture', 'I'], ['Sound', 'S'], ['Hide everything', 'H'], ['Reset', 'R']]
+  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Moons', 'O'], ['Habitable zone', 'Z'], ['Realistic planets', 'P'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Launch a probe', 'B'], ['Save a picture', 'I'], ['Sound', 'S'], ['Hide everything', 'H'], ['Reset', 'R']]
 });
 $('keysBtn').onclick = showKeys;
 

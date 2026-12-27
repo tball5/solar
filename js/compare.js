@@ -10,7 +10,7 @@ import { stopPicking } from './measure.js';
 import { openSearch } from './search.js';
 
 const MAX = 4, named = n => PLACES.find(p => p.n === n), EARTH = named('Earth');
-S.compare = ['Earth', 'Mars', 'Jupiter', 'Uranus'].map(named);
+S.compare = ['Earth', 'Moon', 'Mars', 'Jupiter'].map(named);
 let unit = /-(US|LR|MM)$/i.test(navigator.language) ? 'lb' : 'kg', mine = unit === 'lb' ? 150 : 70, turned = 0; /* turned: hours gone by */
 
 /* ---- the table under the globes ---- */
@@ -39,7 +39,7 @@ export function setCompare(worlds) { S.compare = worlds; if (S.mode === 'compare
 export function toggle(p) {
   const list = S.compare;
   if (list.includes(p)) { if (list.length === 1) { toast('Keep at least one. Add another first.'); return; } setCompare(list.filter(q => q !== p)); }
-  else if (list.length >= MAX) toast('Four at a time. Take one out first.'); else setCompare([...list, p]);
+  else if (list.length >= MAX) toast('Four at a time. Take one out first.'); else { const at = p.n === 'Moon' ? list.indexOf(EARTH) + 1 || list.length : list.length; setCompare([...list.slice(0, at), p, ...list.slice(at)]); } /* the moon goes beside Earth */
 }
 hooks.enterCompare = () => { stopPicking(); fill(); };
 /* while comparing, picking a world adds it or takes it out; anything else goes back to the map */

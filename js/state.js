@@ -18,7 +18,8 @@ export const S = {
   /* view direction in degrees: tilt 0 looks down from the north, 90 is edge-on; yaw turns the map.
      tilt and yaw are where the view is heading, vt and vy where it is now. */
   tilt: 0, yaw: 0, vt: 0, vy: 0, cosT: 1, sinT: 0, cosY: 1, sinY: 0,
-  craft: false, zone: false, real: false, /* spacecraft, habitable zone and realistic planets on or off */
+  craft: false, moons: false, zone: false, real: false, /* spacecraft, moons, habitable zone and realistic planets on or off */
+  moonsOf: null, /* the one planet whose moons a moment is about, shown even when the rest are off */
   compare: [], /* the worlds in Compare mode */
   guest: null, /* the one spacecraft a moment is about, shown even when the rest are off */
   poster: null, /* set while a picture to save is being drawn: see poster.js */
@@ -56,6 +57,8 @@ export function solve(d) {
   for (const b of ALLB) { b.q = elements(ORBITS[b.n], d); b.au = orbitPoint(b.q, solveKepler(b.q.M, b.q.e)); }
   for (const c of CRAFT) c.au = craftAt(c, d);
 }
+/* chosen: only that moon is shown when the rest are off */
+export const moonsShown = p => S.moons || S.moonsOf === p, moonShown = m => moonsShown(m.planet) || chosen(m);
 /* moons are left out when time runs too fast to follow them: they would only flicker */
 export const blurred = m => Math.abs(rate()) / 60 > 120 / MOON_ORBITS[m.n].n;
 /* The point Pluto and Charon circle, which is what Pluto's orbit line shows. Pluto itself swings around it. */
@@ -70,7 +73,7 @@ export function bodyPos(b) {
   if (b.host) { const p = bodyPos(b.planet), o = moonOffset(b); return { x: p.x + o.x, y: p.y + o.y, z: p.z + o.z }; }
   if (b.craft) return craftWorld(b, day);
   const w = toWorld(b, b.au);
-  if (b === PLUTO && !blurred(CHARON)) { const o = moonOffset(CHARON); w.x -= o.x * PLUTO_SHARE; w.y -= o.y * PLUTO_SHARE; w.z -= o.z * PLUTO_SHARE; }
+  if (b === PLUTO && moonShown(CHARON) && !blurred(CHARON)) { const o = moonOffset(CHARON); w.x -= o.x * PLUTO_SHARE; w.y -= o.y * PLUTO_SHARE; w.z -= o.z * PLUTO_SHARE; }
   return w;
 }
 /* A spacecraft on the map. Compressed mode places it at 64*sqrt(its distance), but planets sit on evenly
