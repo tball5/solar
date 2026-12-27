@@ -25,6 +25,7 @@ export function link(birthday) {
   const yaw = Math.round((S.yaw % 360 + 360) % 360) % 360; if (yaw) p.set('turn', yaw);
   if (S.sizeS !== 1) p.set('size', Math.round((1 - S.sizeS) * 100));
   if (S.craft) p.set('craft', 'on'); else if (S.guest) p.set('craft', S.guest.id);
+  if (S.moons) p.set('moons', 'on'); else if (S.moonsOf) p.set('moons', S.moonsOf.id);
   if (S.zone) p.set('zone', 'on');
   if (S.real) p.set('look', 'real');
   const q = p.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
@@ -40,6 +41,7 @@ export function parseLink(hash) {
   const ends = (p.get('measure') || '').split(',').map(byId); if (ends.length === 2 && ends[0] !== ends[1] && ends.every(measurable)) out.measure = ends;
   const set = [...new Set((p.get('compare') || '').split(',').map(byId))].filter(comparable); if (set.length) out.compare = set.slice(0, 4);
   out.craft = p.get('craft') === 'on'; const guest = byId(p.get('craft')); out.guest = guest && guest.craft ? guest : null; out.zone = p.get('zone') === 'on';
+  out.moons = p.get('moons') === 'on'; const host = byId(p.get('moons')); out.moonsOf = host && host.moons ? host : null;
   out.real = p.get('look') === 'real';
   out.size = p.get('view') === 'size';
   out.dist = p.get('scale') === 'true' || p.get('scale') === 'unified' ? 'true' : 'compressed'; out.unified = p.get('scale') === 'unified';

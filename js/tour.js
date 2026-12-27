@@ -4,7 +4,7 @@ import { PLACES, PXLY } from './places.js';
 import { clock, goLive, goTo, today, date } from './clock.js';
 import { toDays } from './ephemeris.js';
 import { flyTo, face, snapView, snapCam, freeSide, insets, hands, phone } from './camera.js';
-import { $, card, hooks, mark, peek, openFacts, setMode, setScale, setCraft, setZone, setCtrl, setZen, exaggerate } from './ui.js';
+import { $, card, hooks, mark, peek, openFacts, setMode, setScale, setCraft, setZone, setMoons, setCtrl, setZen, exaggerate } from './ui.js';
 import { stopPicking } from './measure.js';
 import { link } from './share.js';
 import { TOURS } from './tours.js';
@@ -16,8 +16,8 @@ export const touring = () => !!T;
 
 export function start(t) {
   if (!T) {
-    stopPicking(); setZen(false); saved = { hash: link(), clock: { ...clock }, facts: !$('panel').classList.contains('hidden'), ctrl: !$('ctrl').classList.contains('hidden') };
-    if (S.mode !== 'map') setMode('map', true); setCraft(false); setZone(false); exaggerate(0);
+    stopPicking(); setZen(false); saved = { hash: link(), moons: S.moons, clock: { ...clock }, facts: !$('panel').classList.contains('hidden'), ctrl: !$('ctrl').classList.contains('hidden') };
+    if (S.mode !== 'map') setMode('map', true); setCraft(false); setZone(false); setMoons(true); exaggerate(0);
   }
   T = t; ended = false; playing = !reduced; document.body.classList.add('touring'); box.classList.remove('hidden');
   bar.textContent = ''; for (const s of t.steps) { const d = document.createElement('i'); d.append(document.createElement('b')); bar.append(d); }
@@ -27,7 +27,7 @@ export function start(t) {
 export function end(back) {
   if (!T) return; T = null; seq++; stop = null; S.pace = 1; cv.classList.remove('dim'); document.body.classList.remove('touring'); box.classList.add('hidden');
   if (back) { hooks.open(saved.hash); if (!saved.clock.live) Object.assign(clock, saved.clock); openFacts(saved.facts); if (saved.ctrl) setCtrl(true); }
-  else { if (PLACES.includes(S.sel)) { peek(S.sel); if (phone()) openFacts(false); } else { mark(null); S.follow = false; openFacts(false); } }
+  else { setMoons(saved.moons); if (PLACES.includes(S.sel)) { peek(S.sel); if (phone()) openFacts(false); } else { mark(null); S.follow = false; openFacts(false); } }
   insets();
 }
 function show(k) {

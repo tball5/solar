@@ -1,6 +1,6 @@
 # Solar system
 
-A live map of the solar system. The planets are where they really are, on any date from 1600 to 2599. Turn it in any direction,
+A live map of the solar system. The planets are where they really are, on any date from 1600 to 2599. Tilt it to see it from the side,
 search for a moon, star or galaxy, and zoom from the moon out to Andromeda. Follow Voyager,
 Webb and other spacecraft on their real paths, and measure how long light takes between any two things.
 Take a guided tour, or put up to four worlds side by side to compare their size, spin, tilt and gravity.

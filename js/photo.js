@@ -90,9 +90,9 @@ function picture(name) {
   img.onerror = () => { p.bad = true; if (trouble.say) trouble.say(); setTimeout(() => { if (pics.get(name) === p) pics.delete(name); }, 20000); }; /* then try again */
   img.src = new URL('../img/' + name, import.meta.url).href; return p;
 }
-/* How much of the realistic planet to show, 0 to 1: it fades in once its pictures have arrived. */
+/* How much of the realistic planet to show, 0 to 1. Compare mode always shows it; it fades in once its pictures have arrived. */
 export function realness(p, r) {
-  const k = LOOK[p.n]; if (!S.real || !k || r < SMALL || !begin()) return 0;
+  const k = LOOK[p.n]; if (!S.real && S.mode !== 'compare' || !k || r < SMALL || !begin()) return 0;
   let at = 0; for (const n of [k.map, ...(k.extra || [])]) if (n) { const q = picture(n); if (!q.tex) at = Infinity; else at = Math.max(at, q.at); }
   return Math.min(1, Math.max(0, (performance.now() - at) / 450)) || 0;
 }

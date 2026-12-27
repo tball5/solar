@@ -51,8 +51,11 @@ header>*{pointer-events:auto}
 #zsay{position:absolute;right:28px;transform:translateY(-50%);background:var(--txt);color:var(--bg);font-size:12px;white-space:nowrap;border-radius:999px;padding:6px 12px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3}
 #zbar.held #zsay{opacity:1}
 .zoomctl button{background:var(--panel);backdrop-filter:blur(8px);font-size:16px;line-height:1;height:32px}
-#resetBtn{font-size:11px;padding:0 8px}
-.foot{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(50% - 370px);pointer-events:none}
+#resetBtn,#moonsBtn{font-size:11px;padding:0 6px}
+/* the Moon joins the row of names only while comparing */
+body:not(.compare) .onlyCompare{display:none}
+#installRow:has([hidden]){display:none}
+.foot{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(50% - 430px);pointer-events:none}
 .hint{font-size:11.5px;color:rgba(170,180,205,.6);margin-bottom:4px}
 .hud{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--mut);line-height:1.7}
 .hud b{color:var(--amber);font-weight:500}
@@ -73,7 +76,7 @@ header>*{pointer-events:auto}
 .acts button:first-child{border-color:rgba(242,194,114,.55);color:var(--amber)}
 #dock,#zbar,header,.sliders{-webkit-user-select:none;user-select:none}
 /* time bar */
-#dock{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:700px;max-width:calc(100% - 28px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 10px 0;overflow:hidden}
+#dock{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:820px;max-width:calc(100% - 28px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 10px 0;overflow:hidden}
 .drow{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #dock button{height:34px;padding:0 10px;white-space:nowrap}
 /* speed: drag it and watch everything speed up or slow down */
@@ -164,28 +167,28 @@ header>*{pointer-events:auto}
 #tourMore{margin-left:auto;padding:0 16px}
 #tourMore.off{visibility:hidden}
 .touring header,.touring #ctrl,.touring #panel,.touring #openPanel,.touring #dock,.touring #travel,.touring .zoomctl,.touring .foot,.touring #unzen{display:none!important}
-@media(max-width:380px){#launch .thead span{display:none}.take{font-size:11px;padding:0}.take span{display:none}#cmpTable td{font-size:11px;letter-spacing:-.02em}}
+@media(max-width:380px){#timeOut{display:none}.take{font-size:11px;padding:0}.take span{display:none}#cmpTable td{font-size:11px;letter-spacing:-.02em}}
 [hidden]{display:none!important}
-/* launch a probe: its own panel in place of the time bar */
-#launch{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:620px;max-width:calc(100% - 20px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:6px 14px 12px}
-#launch.hidden,#poster.hidden{display:none}
+/* launch a probe: takes the place of the facts, on the same map and with the same time bar */
+#launch{position:absolute;z-index:1;right:calc(86px + env(safe-area-inset-right));bottom:calc(var(--dock,0px) + 10px);width:350px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:6px 16px 14px}
+#launch.hidden,#poster.hidden,.lineup #launch{display:none}
 .end{border:none;color:var(--mut);font-size:14px;width:40px;height:36px;padding:0;margin:0 -10px 0 auto}
-#targets{position:relative;margin:0 -3px 8px}
-#targets .chip{flex:1 0 auto}
-#need{position:static;display:block;width:calc(100% - 108px);height:54px;margin-top:6px;cursor:default;touch-action:auto}
-.leave .rate{padding:0;gap:12px}
+.lrow{display:flex;justify-content:space-between;align-items:baseline}
+#leaveOut{font-size:12.5px;color:var(--amber)}
+#need{position:static;display:block;width:100%;height:54px;margin-top:6px;cursor:default;touch-action:auto}
 .leave .speed{height:30px;--thumb:26px}
 .leave .slide{height:28px}
-#leaveOut{width:96px;flex:none;text-align:right;font-size:12px;color:var(--amber);white-space:nowrap}
-#launchSay{font-size:14.5px;line-height:1.45;min-height:2.9em;margin:4px 0 10px}
+#launchSay{font-size:14px;line-height:1.45;min-height:2.9em;margin:4px 0 10px}
 #launchSay.good{color:#A6E3B8}
 #launch .trow button{flex:1}
 #goBtn,#saveBtn{border-color:var(--amber);color:var(--amber);font-weight:600}
-#launch:not([data-where=ready]) .leave,#launch:not([data-where=ready]) #targets{display:none}
-#launch:not([data-where=ready]) .thead span{display:none}
-/* short screens: the panel sits beside the map */
-@media(max-height:500px){#launch{left:auto;right:10px;transform:none;width:min(380px,56%);bottom:8px;max-height:calc(100% - 16px);overflow:auto;padding:4px 12px 10px}#launch .thead span,#launch .lrow{display:none}#targets{margin-bottom:4px}#need{height:40px;margin-top:0}#launchSay{font-size:13px;margin-bottom:6px}#proof{max-height:calc(100dvh - 130px)}}
-.launching header,.launching #ctrl,.launching #panel,.launching #openPanel,.launching #dock,.launching #travel,.launching .zoomctl,.launching .foot,.launching #unzen{display:none!important}
+#goBtn:disabled{opacity:.35}
+#launch:not([data-where=ready]) .leave,#launch:not([data-where=ready]) #goBtn{display:none}
+.launching #panel,.launching #openPanel{display:none!important}
+/* choosing where to: the row of names at the top shows only the planets a probe can reach */
+.aiming .chip:not(.goal){display:none}
+#launchBtn{display:flex;align-items:center;justify-content:center;gap:7px;border-color:rgba(242,194,114,.55);color:var(--amber)}
+#launchBtn.on{background:rgba(242,194,114,.16)}
 /* save a picture */
 #poster{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(5,7,15,.72);padding:12px}
 .sheet{background:#0B0F1A;border:1px solid #33405E;border-radius:14px;padding:6px 14px 14px;max-width:min(680px,100%);max-height:100%;display:flex;flex-direction:column}
@@ -214,10 +217,10 @@ input[type=date]:focus-visible{outline:2px solid var(--amber);outline-offset:1px
 #toast{position:absolute;z-index:5;left:50%;bottom:calc(var(--dock,110px) + 14px);transform:translateX(-50%);background:var(--txt);color:var(--bg);font-size:13px;border-radius:999px;padding:8px 16px;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.show{opacity:1}
 /* below this width the time bar would run into the corner panels, so lift them above it */
-@media(max-width:1590px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 460px)}}
+@media(max-width:1710px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 460px)}}
 /* orbit-only controls make no sense in the size line-up */
-.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup .hint,.lineup .noLineup{display:none}
-@media(max-height:500px){#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 14px)}#ruler,.hint{display:none}#dock{padding-bottom:10px}}
+.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup #moonsBtn,.lineup .hint,.lineup .noLineup{display:none}
+@media(max-height:500px){#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 14px)}#ruler,.hint{display:none}#dock{padding-bottom:10px}#proof{max-height:calc(100dvh - 130px)}#launch{width:300px;right:calc(84px + env(safe-area-inset-right));padding:2px 12px 10px}#need{height:34px}#launchSay{font-size:12.5px;margin:2px 0 6px}#launch .trow button{height:34px}}
 @media(min-width:641px){.lineup #ctrl,.lineup #ctrlBtn{display:none}}
 @media(max-width:1000px){header .tool span{display:none}}
 @media(max-width:860px){header .long,header .brand{display:none}}
@@ -254,12 +257,15 @@ header{gap:8px;padding-left:10px;padding-right:10px}
 #zbar .zt{right:29px;opacity:0;transition:opacity .15s}
 #zbar.held .zt{opacity:1}
 #zsay{right:46px}
-#resetBtn{height:36px;padding:0}
+#resetBtn,#moonsBtn{height:36px;padding:0}
 #find{top:calc(8px + env(safe-area-inset-top))}
 .foot{left:12px;right:60px;top:var(--top,56px);bottom:auto;max-width:none}
 #dock{left:10px;right:10px;transform:none;width:auto;max-width:none;bottom:calc(8px + env(safe-area-inset-bottom));padding:8px}
 /* two rows: play and speed on top, then reverse, live and the date */
-.drow{display:grid;grid-template-columns:48px auto 1fr;gap:6px}
+.drow{display:grid;grid-template-columns:48px auto 1fr 48px;gap:6px}
+#launchBtn{order:6;padding:0!important}
+#launchBtn span{display:none}
+#launch{left:10px;right:10px;width:auto;bottom:calc(var(--dock,0px) + 8px);padding:2px 14px 12px}
 .play{display:contents}
 #playBtn{order:1;width:auto}
 .rate{order:2;grid-column:2/-1;gap:8px;padding:0 4px 0 6px}

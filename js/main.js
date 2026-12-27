@@ -8,13 +8,13 @@ import { drawMap, moonHits } from './draw.js';
 import { craftHits } from './craftmap.js';
 import { measure, stopPicking } from './measure.js';
 import { tc, trueHits, fitTrue, setZoomT, panTrue, stepTrue, drawTrue } from './lineup.js';
-import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, setReal, exaggerate, hooks } from './ui.js';
+import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, setMoons, setReal, exaggerate, hooks } from './ui.js';
 import { updTime, drawRuler, birthday } from './timebar.js';
 import { parseLink } from './share.js';
 import { drawCompare, setCompare } from './compare.js';
 import { touring, tourTick, holdTour, end } from './tour.js';
 import { drawZoomBar } from './zoombar.js';
-import { launching, launchTick, closeLaunch, tapped } from './launch.js';
+import { launching, launchTick, closeLaunch } from './launch.js';
 import { posing } from './poster.js';
 import { soundTick } from './sound.js';
 import './app.js';
@@ -65,18 +65,18 @@ function click(mx, my) {
   let best = null, bd = 1e9;
   /* spacecraft, moons and far-off things first: they are small, and only listed when they are easy to see */
   for (const h of [...craftHits, ...moonHits, ...deepHits]) { const d = Math.hypot(mx - h.x, my - h.y); if (d < h.r + 4 && d < bd) { bd = d; best = h.p; } }
-  if (best && !launching()) { select(best); return; }
+  if (best) { select(best); return; }
   for (const p of [...ALLB, SUN]) {
     const w = bodyPos(p), s = w2s(w.x, w.y, w.z), d = Math.hypot(mx - s.x, my - s.y);
     if (d < Math.max(p.vr * cam.z, p === SUN ? 14 : 13) && d < bd && !(best && p === SUN)) { bd = d; best = p; }
   }
-  if (best) launching() ? tapped(best) : select(best);
+  if (best) select(best);
 }
 
 /* ---- opening a shared link ---- */
 function openLink(hash = location.hash) {
   const o = parseLink(hash); if (!o) return;
-  end(false); closeLaunch(false); stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone); setReal(o.real);
+  end(false); closeLaunch(); setMoons(o.moons); S.moonsOf = o.moonsOf; stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone); setReal(o.real);
   if (!(o.birthday && birthday(o.birthday, true))) {
     if (o.d !== undefined) goTo(o.d); else goLive();
     solve(clock.d); setMode('map');
@@ -97,7 +97,7 @@ function frame(now) {
   const dt = Math.min(Math.max(now - last, 0) / 1000, .1), ez = 1 - Math.pow(.88, dt * 60); last = now; /* same easing at any frame rate */
   if (posing()) { requestAnimationFrame(frame); return; } /* hold still while a picture is being made */
   soundTick();
-  if (S.mode === 'map') { stepClock(dt); tourTick(dt); launchTick(); solve(clock.d); stepCamera(dt, ez); } else if (S.mode === 'true') stepTrue(ez);
+  if (S.mode === 'map') { stepClock(dt); tourTick(dt); if (touring() && launching()) closeLaunch(); launchTick(now); solve(clock.d); stepCamera(dt, ez); } else if (S.mode === 'true') stepTrue(ez);
   stepView(ez);
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
   if (S.mode === 'map') { drawMap(now, dt); drawRuler(ez); updTime(); } else if (S.mode === 'true') drawTrue(now); else drawCompare(now, dt);
