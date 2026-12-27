@@ -23,5 +23,5 @@ export const MOONS=[
 {host:'Jupiter',n:'Ganymede',av:23,rv:.8,ak:1070400,dk:5268,col:'#9C8F7F'},
 {host:'Jupiter',n:'Callisto',av:30,rv:.75,ak:1882700,dk:4821,col:'#7A7268'},
 {host:'Saturn',n:'Titan',av:16,rv:.8,ak:1221900,dk:5150,col:'#C9A86A'}];
-PL.forEach(p=>{const ms=MOONS.filter(m=>m.host===p.n);p.moons=ms.length?ms:null;});
+PL.forEach(p=>{const ms=MOONS.filter(m=>m.host===p.n);p.moons=ms.length?ms:null;ms.forEach(m=>{m.planet=p;});});
 export const ALLB=PL.concat([HALLEY]);

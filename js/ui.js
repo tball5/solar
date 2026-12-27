@@ -1,8 +1,9 @@
 /* Panels, buttons and readouts. */
-import { S, cam, tgt, applyScale, setTilt, MAXZ, sunAU, gapAU, reduced } from './state.js';
+import { S, cam, tgt, applyScale, moonOffset, MAXZ, sunAU, gapAU, reduced } from './state.js';
 import { PL, SUN, HALLEY } from './bodies.js';
 import { AU_KM } from './ephemeris.js';
-import { home, flyTo, insets, phone } from './camera.js';
+import { inLineup } from './places.js';
+import { home, flyTo, insets, phone, face } from './camera.js';
 import { fitTrue, centerTrue } from './lineup.js';
 import { link } from './share.js';
 
@@ -14,20 +15,28 @@ const EARTH = PL.find(p => p.n === 'Earth');
 /* world px from the sun -> AU. Compressed mode is sqrt out to the heliopause (120 AU), while the
    Oort cloud (2000 AU) and beyond are always linear, so bridge the gap between the two. */
 function pxToAU(px) { const R = px / 64, k = Math.sqrt(120); if (S.dist === 'true' || R >= 2000) return R; return R < k ? R * R : 120 + (R - k) * 1880 / (2000 - k); }
-function viewAU() { const c = Math.hypot(cam.x, cam.y, cam.h), h = S.W / 2 / cam.z; return h > c ? pxToAU(c + h) + pxToAU(h - c) : pxToAU(c + h) - pxToAU(c - h); }
-function fmtDist(au) {
+export function auToPx(au) { const k = Math.sqrt(120); if (S.dist === 'true' || au >= 2000) return au * 64; return 64 * (au < 120 ? Math.sqrt(au) : k + (au - 120) * (2000 - k) / 1880); }
+export function viewAU() { const c = Math.hypot(cam.x, cam.y, cam.h), h = S.W / 2 / cam.z; return h > c ? pxToAU(c + h) + pxToAU(h - c) : pxToAU(c + h) - pxToAU(c - h); }
+export function fmtDist(au) {
   if (au < .01) return Number((au * AU_KM).toPrecision(2)).toLocaleString() + ' km';
   if (au < 1) return Number((au * AU_KM / 1e6).toPrecision(2)) + ' million km';
   if (au < 2e4) return (au < 10 ? au.toFixed(1) : Math.round(au).toLocaleString()) + ' AU';
   const ly = au / 63241;
-  return ly < 10 ? ly.toFixed(1) + ' ly' : ly < 2e4 ? Math.round(ly).toLocaleString() + ' ly' : (ly / 1e6).toFixed(2) + ' million ly';
+  return ly < 10 ? ly.toFixed(1) + ' ly' : ly < 2e4 ? Math.round(ly).toLocaleString() + ' ly' : ly < 1e6 ? (Math.round(ly / 1000) * 1000).toLocaleString() + ' ly' : (ly / 1e6).toFixed(1) + ' million ly';
 }
-const tiltWord = () => { const d = S.tilt; return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'bottom' : 'below'; };
+const tiltWord = d => { return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'bottom' : 'below'; };
 const sizeWord = () => S.unified ? 'unified' : S.sizeS === 1 ? 'true ratio' : S.sizeS === 0 ? 'exaggerated' : Math.round(S.sizeS * 100) + '% true';
 export function updHud() {
   if (S.mode === 'true') return;
   let s = (S.dist === 'true' ? 'true distance' : 'compressed \u221aAU') + (S.unified ? ' \u00b7 unified' : '') + ' \u00b7 view \u2248 ' + fmtDist(viewAU());
-  if (S.sel && S.sel !== SUN) s += '<br><b>' + S.sel.n + '</b> \u00b7 ' + sunAU(S.sel).toFixed(2) + ' AU from sun' + (S.sel === EARTH ? '' : '<br>' + gapAU(S.sel, EARTH).toFixed(2) + ' AU from Earth');
+  const p = S.sel;
+  if (p && p !== SUN && !p.region) {
+    s += '<br><b>' + p.n + '</b> \u00b7 ';
+    if (p.ly) s += (p.ly < 1e6 ? p.ly.toLocaleString() : p.ly / 1e6 + ' million') + ' light-years away';
+    else if (p.host) { const o = moonOffset(p); s += (Math.round(Math.hypot(o.x, o.y, o.z) / p.a * p.ak / 1000) * 1000).toLocaleString() + ' km from ' + p.host; }
+    else s += sunAU(p).toFixed(2) + ' AU from sun' + (p === EARTH ? '' : '<br>' + gapAU(p, EARTH).toFixed(2) + ' AU from Earth');
+  }
+  showAngles();
   $('hud').innerHTML = s;
 }
 
@@ -45,7 +54,7 @@ export function card({ title, tag = '', text, stats, actions = [] }, open = true
 const showFacts = p => card({ title: p.n, tag: p.tag, text: p.desc, stats: p.f });
 const showOverview = open => card({
   title: 'The solar system',
-  text: 'Everything here is where it really is at the time shown below. Click any planet, or a name at the top, to fly to it. Run time forward or back with the bar, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
+  text: 'Everything here is where it really is at the time shown below. Click any planet to fly to it, or search for a moon, star or galaxy. Run time forward or back with the bar, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
   stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 3 dwarfs'], ['Known moons', '400+'], ['Belt asteroids', '1.3 million+'], ['Edge of map', '67.8 AU \u00b7 Eris'], ['Light, sun\u2192Eris', '9.4 hours']]
 }, open);
 openPanel.onclick = () => panel.childElementCount ? openFacts(true) : showOverview(true);
@@ -63,17 +72,21 @@ export function mark(p) {
   }
 }
 export function peek(p) { mark(p); showFacts(p); }
-export function select(p) { peek(p); if (S.mode === 'map') flyTo(p); else centerTrue(p); }
-export function reset() { mark(null); S.flown = null; S.follow = false; showOverview(!phone()); home(); }
+export function select(p) {
+  if (S.mode === 'true' && !inLineup(p)) setMode('map', p);
+  if (p.trueDist) setScale('true', S.unified);
+  peek(p); if (S.mode === 'map') flyTo(p); else centerTrue(p);
+}
+export function reset() { mark(null); S.flown = null; S.follow = false; face(0, 0); showOverview(!phone()); home(); }
 
 /* ---- controls ---- */
 export function setCtrl(o) { ctrl.classList.toggle('hidden', !o); ctrlBtn.classList.toggle('on', o); ctrlBtn.setAttribute('aria-expanded', o); if (o && phone()) openFacts(false); insets(); }
 ctrlBtn.onclick = () => setCtrl(ctrl.classList.contains('hidden'));
 
-export function setMode(m) {
+export function setMode(m, next) {
   S.mode = m; document.body.classList.toggle('lineup', m === 'true'); insets();
   $('mapTab').classList.toggle('on', m === 'map'); $('lineupTab').classList.toggle('on', m === 'true');
-  if (m === 'true') fitTrue(); else if (S.sel && S.sel !== S.flown) flyTo(S.sel);
+  if (m === 'true') fitTrue(); else if (!next && S.sel && S.sel !== S.flown) flyTo(S.sel);
   updHud();
 }
 $('mapTab').onclick = () => setMode('map');
@@ -91,11 +104,28 @@ $('uniBtn').onclick = () => setScale('true', !S.unified);
 $('compTab').onclick = () => setScale('compressed', false);
 $('trueDistTab').onclick = () => setScale('true', S.unified);
 
-export function tilt(deg) { setTilt(deg); $('tilt').value = deg; $('tiltOut').textContent = deg + '\u00b0 ' + tiltWord(); updHud(); }
+let angles = '';
+/* keep the sliders in step with turning by hand; skips a slider while it is being dragged */
+function showAngles() {
+  const t = Math.round(S.tilt), y = Math.round((S.yaw % 360 + 360) % 360) % 360, k = t + ',' + y; if (k === angles) return; angles = k;
+  if (+$('tilt').value !== t) $('tilt').value = t; if (+$('turn').value !== y) $('turn').value = y;
+  $('tiltOut').textContent = t + '\u00b0 ' + tiltWord(t); $('turnOut').textContent = y + '\u00b0';
+}
 export function exaggerate(v) { S.sizeS = 1 - v / 100; applyScale(); $('size').value = v; $('sizeOut').textContent = sizeWord(); }
-$('tilt').addEventListener('input', e => tilt(+e.target.value));
+$('tilt').addEventListener('input', e => { S.tilt = +e.target.value; showAngles(); });
+$('turn').addEventListener('input', e => { face(+e.target.value, S.tilt); showAngles(); });
 $('size').addEventListener('input', e => exaggerate(+e.target.value));
 $('resetBtn').onclick = () => { if (S.mode === 'true') fitTrue(); else reset(); };
+
+/* hide everything but space */
+export function setZen(o) { document.body.classList.toggle('zen', o); insets(); }
+$('zenBtn').onclick = () => setZen(true);
+$('unzen').onclick = () => setZen(false);
+export const showKeys = () => card({
+  title: 'Keyboard shortcuts', text: 'You can also drag to move, right-drag to turn, and scroll to zoom.',
+  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Hide everything', 'H'], ['Reset', 'R']]
+});
+$('keysBtn').onclick = showKeys;
 
 /* ---- sharing ---- */
 let toastTimer;
