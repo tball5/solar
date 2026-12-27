@@ -1,0 +1,123 @@
+:root{--bg:#05070F;--panel:rgba(11,15,26,.86);--line:#1C2335;--txt:#E9EDF6;--mut:#8B94AB;--amber:#F2C272;--blue:#6FA0E8}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+button{font-family:inherit;font-size:12px;color:var(--txt);background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;transition:border-color .15s,color .15s}
+button:hover{border-color:#33405E}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.on{border-color:var(--amber);color:var(--amber)}
+input:disabled{opacity:.35}
+input[type=range]{accent-color:var(--amber);width:100%;min-width:0}
+input[type=range]:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.mono{font-family:'IBM Plex Mono',monospace}
+/* the canvas fills the window; everything else floats over it */
+main{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+header{position:absolute;z-index:3;top:0;left:0;right:0;display:flex;align-items:center;gap:8px 12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 10px calc(14px + env(safe-area-inset-left));background:linear-gradient(rgba(5,7,15,.92) 40%,rgba(5,7,15,0));pointer-events:none}
+header>*{pointer-events:auto}
+.brand{font-weight:600;letter-spacing:.14em;font-size:13px;text-transform:uppercase;white-space:nowrap}
+.seg{display:flex;flex:none}
+.seg button{border-radius:0;flex:1;white-space:nowrap;background:var(--panel)}
+.seg button:first-child{border-radius:8px 0 0 8px}
+.seg button:last-child{border-radius:0 8px 8px 0;border-left:none}
+.seg button.on:last-child{box-shadow:-1px 0 0 var(--amber)}
+.rail{display:flex;gap:6px;flex:1;min-width:0;padding:3px;overflow-x:auto;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.chip{flex:none;white-space:nowrap;border-radius:999px;padding:5px 12px;color:var(--mut);background:var(--panel)}
+.chip.active{border-color:var(--amber);color:var(--amber)}
+.tool{flex:none;display:flex;align-items:center;justify-content:center;gap:7px;height:32px;min-width:42px;background:var(--panel)}
+#ctrl{position:absolute;z-index:2;left:calc(14px + env(safe-area-inset-left));top:var(--top,56px);width:290px;max-height:calc(100% - var(--top,56px) - 14px);overflow:auto;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+#ctrl.hidden{display:none}
+.sliders{display:grid;grid-template-columns:max-content 1fr 82px;gap:10px;align-items:center}
+.sliders label{font-size:12px;color:var(--mut)}
+.sliders span{font-size:11px;color:var(--mut);text-align:right;white-space:nowrap}
+#uniBtn{width:100%;padding:8px 12px}
+.uniHint{font-size:11px;color:var(--mut);margin-top:6px;text-align:center}
+.zoomctl{position:absolute;right:calc(14px + env(safe-area-inset-right));top:var(--top,56px);display:flex;flex-direction:column;gap:6px}
+.zoomctl button{background:var(--panel);backdrop-filter:blur(8px);font-size:16px;line-height:1;height:32px}
+#resetBtn{font-size:11px;padding:0 8px}
+.foot{position:absolute;left:calc(14px + env(safe-area-inset-left));bottom:calc(12px + env(safe-area-inset-bottom));max-width:calc(50% - 300px);pointer-events:none}
+.hint{font-size:11.5px;color:rgba(170,180,205,.6);margin-bottom:4px}
+.hud{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--mut);line-height:1.7}
+.hud b{color:var(--amber);font-weight:500}
+#panel{position:absolute;z-index:1;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:350px;max-height:62%;overflow:auto;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:16px 18px 18px}
+#panel.hidden{display:none}
+#panel h2{font-size:17px;font-weight:600;display:flex;align-items:baseline;gap:10px;padding-right:26px}
+#panel h2 small{font-size:12px;font-weight:400;color:var(--mut)}
+#panel p{font-size:13px;color:var(--mut);line-height:1.6;margin-top:6px}
+#panel .x{position:absolute;top:10px;right:10px;border:none;color:var(--mut);font-size:14px;padding:4px 8px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.stat span{display:block;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut)}
+.stat b{display:block;font-family:'IBM Plex Mono',monospace;font-weight:500;font-size:13px;margin-top:3px;color:var(--txt)}
+#openPanel{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));background:var(--panel);backdrop-filter:blur(8px);display:none}
+#openPanel.show{display:block}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts button{flex:1 1 auto;margin-top:12px;padding:9px 12px}
+.acts button:first-child{border-color:rgba(242,194,114,.55);color:var(--amber)}
+/* time bar */
+#dock{position:absolute;z-index:2;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:560px;max-width:calc(100% - 28px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:10px 10px 0;overflow:hidden}
+.drow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dock button{height:34px;padding:0 10px;white-space:nowrap}
+.play,.rate{display:flex;align-items:center;gap:4px}
+.play button,.rate button{width:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:15px}
+#dock button:disabled{opacity:.3;cursor:default}
+#rateOut{font-size:11.5px;min-width:78px;text-align:center;white-space:nowrap}
+#liveBtn{display:flex;align-items:center;gap:7px;color:var(--mut)}
+#liveBtn::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--mut)}
+#liveBtn.on{border-color:var(--amber);color:var(--amber)}
+#liveBtn.on::before{background:var(--amber);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#liveBtn.on::before{animation:none}}
+/* fixed widths, so nothing in the row shifts under a finger while the date runs */
+#dateBtn{display:flex;align-items:center;justify-content:center;gap:8px;width:174px}
+#dateBtn b{font-weight:600;font-size:12.5px;font-variant-numeric:tabular-nums}
+#dateBtn span{font-size:11px;color:var(--mut)}
+#ruler{position:static;display:block;width:100%;height:36px;margin-top:4px;touch-action:none;cursor:ew-resize}
+#ruler:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
+#travel{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,110px) + 8px);width:330px;max-width:calc(100% - 20px);max-height:calc(100% - var(--dock,110px) - 20px);overflow:auto;background:#0B0F1A;border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:12px}
+#travel.hidden{display:none}
+#travel label,.lab{display:block;font-size:12px;color:var(--mut);margin-bottom:6px}
+.lab{margin:0}
+.row{display:flex;gap:8px}
+input[type=date]{flex:1;min-width:0;height:36px;font:inherit;font-size:16px;color:var(--txt);color-scheme:dark;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+input[type=date]:focus-visible{outline:2px solid var(--amber);outline-offset:1px}
+#travelMsg{font-size:12px;color:var(--amber)}
+#travelMsg:empty{display:none}
+#moments{display:grid;gap:6px}
+#moments button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;text-align:left}
+#moments span{color:var(--mut);font-size:11.5px;white-space:nowrap}
+#toast{position:absolute;z-index:5;left:50%;bottom:calc(var(--dock,110px) + 14px);transform:translateX(-50%);background:var(--txt);color:var(--bg);font-size:13px;border-radius:999px;padding:8px 16px;opacity:0;transition:opacity .2s;pointer-events:none}
+#toast.show{opacity:1}
+/* below this width the time bar would run into the corner panels, so lift them above it */
+@media(max-width:1300px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 390px)}}
+/* orbit-only controls make no sense in the size line-up */
+.lineup #ctrl,.lineup #dock,.lineup #travel,.lineup #ctrlBtn,.lineup .hud,.lineup .noLineup{display:none}
+@media(max-height:500px){#panel{right:calc(76px + env(safe-area-inset-right));max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 14px)}#ruler,.hint{display:none}#dock{padding-bottom:10px}}
+@media(max-width:1000px){.tool span{display:none}}
+@media(max-width:640px){
+header{flex-wrap:wrap;gap:8px;padding-left:10px;padding-right:10px}
+.brand{letter-spacing:.06em;font-size:12px;margin-right:auto}
+.seg button{height:36px;padding:0 10px}
+.long{display:none}
+.tool{height:36px}
+.rail{order:9;flex:1 0 100%;margin:0 -10px;padding:3px 10px;flex-basis:calc(100% + 20px)}
+.chip{padding:8px 13px}
+#ctrl{left:10px;right:10px;width:auto}
+.sliders{gap:14px 10px}
+.zoomctl{right:10px}
+.zoomctl button{height:38px}
+.foot{left:12px;right:70px;top:var(--top,100px);bottom:auto;max-width:none}
+#dock{left:10px;right:10px;transform:none;width:auto;max-width:none;bottom:calc(10px + env(safe-area-inset-bottom));padding:8px 8px 0}
+.drow{display:grid;grid-template-columns:auto 1fr;gap:6px}
+#dock button{height:40px}
+#dateBtn{order:-1;width:auto}
+#liveBtn{order:-2;justify-content:center}
+.play button,.rate button{width:44px}
+.rate{justify-content:flex-end}
+.hint{display:none}
+.hud{font-size:10.5px}
+#panel{left:10px;right:10px;width:auto;bottom:calc(var(--dock,0px) + 8px);max-height:34%;padding:13px 15px 15px}
+#openPanel{right:10px;height:38px}
+}
+@media(max-width:370px){.brand{display:none}#mapTab{margin-left:0}.seg{margin-right:auto}}

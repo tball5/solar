@@ -1,0 +1,107 @@
+/* Panels, buttons and readouts. */
+import { S, cam, tgt, applyScale, setTilt, MAXZ, sunAU, gapAU, reduced } from './state.js';
+import { PL, SUN, HALLEY } from './bodies.js';
+import { AU_KM } from './ephemeris.js';
+import { home, flyTo, insets, phone } from './camera.js';
+import { fitTrue, centerTrue } from './lineup.js';
+import { link } from './share.js';
+
+export const $ = id => document.getElementById(id);
+const panel = $('panel'), openPanel = $('openPanel'), ctrl = $('ctrl'), ctrlBtn = $('ctrlBtn'), chips = $('chips');
+const EARTH = PL.find(p => p.n === 'Earth');
+
+/* ---- text ---- */
+/* world px from the sun -> AU. Compressed mode is sqrt out to the heliopause (120 AU), while the
+   Oort cloud (2000 AU) and beyond are always linear, so bridge the gap between the two. */
+function pxToAU(px) { const R = px / 64, k = Math.sqrt(120); if (S.dist === 'true' || R >= 2000) return R; return R < k ? R * R : 120 + (R - k) * 1880 / (2000 - k); }
+function viewAU() { const c = Math.hypot(cam.x, cam.y, cam.h), h = S.W / 2 / cam.z; return h > c ? pxToAU(c + h) + pxToAU(h - c) : pxToAU(c + h) - pxToAU(c - h); }
+function fmtDist(au) {
+  if (au < .01) return Number((au * AU_KM).toPrecision(2)).toLocaleString() + ' km';
+  if (au < 1) return Number((au * AU_KM / 1e6).toPrecision(2)) + ' million km';
+  if (au < 2e4) return (au < 10 ? au.toFixed(1) : Math.round(au).toLocaleString()) + ' AU';
+  const ly = au / 63241;
+  return ly < 10 ? ly.toFixed(1) + ' ly' : ly < 2e4 ? Math.round(ly).toLocaleString() + ' ly' : (ly / 1e6).toFixed(2) + ' million ly';
+}
+const tiltWord = () => { const d = S.tilt; return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'bottom' : 'below'; };
+const sizeWord = () => S.unified ? 'unified' : S.sizeS === 1 ? 'true ratio' : S.sizeS === 0 ? 'exaggerated' : Math.round(S.sizeS * 100) + '% true';
+export function updHud() {
+  if (S.mode === 'true') return;
+  let s = (S.dist === 'true' ? 'true distance' : 'compressed \u221aAU') + (S.unified ? ' \u00b7 unified' : '') + ' \u00b7 view \u2248 ' + fmtDist(viewAU());
+  if (S.sel && S.sel !== SUN) s += '<br><b>' + S.sel.n + '</b> \u00b7 ' + sunAU(S.sel).toFixed(2) + ' AU from sun' + (S.sel === EARTH ? '' : '<br>' + gapAU(S.sel, EARTH).toFixed(2) + ' AU from Earth');
+  $('hud').innerHTML = s;
+}
+
+/* ---- fact panel ---- */
+function openFacts(o) { panel.classList.toggle('hidden', !o); openPanel.classList.toggle('show', !o); if (o && phone()) setCtrl(false); insets(); }
+/* title, text and stats are our own strings, never anything from a link or an input */
+export function card({ title, tag = '', text, stats, actions = [] }, open = true) {
+  panel.innerHTML = '<button class="x" aria-label="Close panel">\u2715</button><h2>' + title + '<small>' + tag + '</small></h2><p>' + text + '</p>'
+    + (stats.length ? '<div class="stats">' + stats.map(kv => '<div class="stat"><span>' + kv[0] + '</span><b>' + kv[1] + '</b></div>').join('') + '</div>' : '') + '<div class="acts"></div>';
+  panel.scrollTop = 0;
+  panel.querySelector('.x').onclick = () => openFacts(false);
+  for (const [label, fn] of actions) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; panel.lastChild.append(b); }
+  openFacts(open);
+}
+const showFacts = p => card({ title: p.n, tag: p.tag, text: p.desc, stats: p.f });
+const showOverview = open => card({
+  title: 'The solar system',
+  text: 'Everything here is where it really is at the time shown below. Click any planet, or a name at the top, to fly to it. Run time forward or back with the bar, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
+  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 3 dwarfs'], ['Known moons', '400+'], ['Belt asteroids', '1.3 million+'], ['Edge of map', '67.8 AU \u00b7 Eris'], ['Light, sun\u2192Eris', '9.4 hours']]
+}, open);
+openPanel.onclick = () => panel.childElementCount ? openFacts(true) : showOverview(true);
+
+/* ---- choosing a body ---- */
+const chipEls = [SUN, ...PL, HALLEY].map(p => {
+  const b = document.createElement('button'); b.className = 'chip' + (p === HALLEY ? ' noLineup' : ''); b.textContent = p.n; b.onclick = () => select(p); chips.append(b);
+  return { p, el: b };
+});
+export function mark(p) {
+  S.sel = p;
+  for (const c of chipEls) {
+    const on = c.p === p; c.el.classList.toggle('active', on);
+    if (on) chips.scrollTo({ left: c.el.offsetLeft - chips.offsetLeft - (chips.clientWidth - c.el.offsetWidth) / 2, behavior: reduced ? 'auto' : 'smooth' });
+  }
+}
+export function peek(p) { mark(p); showFacts(p); }
+export function select(p) { peek(p); if (S.mode === 'map') flyTo(p); else centerTrue(p); }
+export function reset() { mark(null); S.flown = null; S.follow = false; showOverview(!phone()); home(); }
+
+/* ---- controls ---- */
+export function setCtrl(o) { ctrl.classList.toggle('hidden', !o); ctrlBtn.classList.toggle('on', o); ctrlBtn.setAttribute('aria-expanded', o); if (o && phone()) openFacts(false); insets(); }
+ctrlBtn.onclick = () => setCtrl(ctrl.classList.contains('hidden'));
+
+export function setMode(m) {
+  S.mode = m; document.body.classList.toggle('lineup', m === 'true'); insets();
+  $('mapTab').classList.toggle('on', m === 'map'); $('lineupTab').classList.toggle('on', m === 'true');
+  if (m === 'true') fitTrue(); else if (S.sel && S.sel !== S.flown) flyTo(S.sel);
+  updHud();
+}
+$('mapTab').onclick = () => setMode('map');
+$('lineupTab').onclick = () => setMode('true');
+
+/* the only way to change scale: unified always implies true distances */
+export function setScale(dist, uni) {
+  if (dist === S.dist && uni === S.unified) return;
+  S.dist = dist; S.unified = uni; applyScale();
+  $('compTab').classList.toggle('on', dist === 'compressed'); $('trueDistTab').classList.toggle('on', dist === 'true'); $('uniBtn').classList.toggle('on', uni);
+  $('size').disabled = uni; $('sizeOut').textContent = sizeWord();
+  tgt.z = Math.min(tgt.z, MAXZ()); if (!(S.follow && S.sel)) home(); updHud();
+}
+$('uniBtn').onclick = () => setScale('true', !S.unified);
+$('compTab').onclick = () => setScale('compressed', false);
+$('trueDistTab').onclick = () => setScale('true', S.unified);
+
+export function tilt(deg) { setTilt(deg); $('tilt').value = deg; $('tiltOut').textContent = deg + '\u00b0 ' + tiltWord(); updHud(); }
+export function exaggerate(v) { S.sizeS = 1 - v / 100; applyScale(); $('size').value = v; $('sizeOut').textContent = sizeWord(); }
+$('tilt').addEventListener('input', e => tilt(+e.target.value));
+$('size').addEventListener('input', e => exaggerate(+e.target.value));
+$('resetBtn').onclick = () => { if (S.mode === 'true') fitTrue(); else reset(); };
+
+/* ---- sharing ---- */
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+export async function share(url) {
+  if (phone() && navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { window.prompt('Copy this link', url); }
+}
+$('shareBtn').onclick = () => share(link());
