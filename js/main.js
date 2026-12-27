@@ -8,9 +8,11 @@ import { drawMap, moonHits } from './draw.js';
 import { craftHits } from './craftmap.js';
 import { measure, stopPicking } from './measure.js';
 import { tc, trueHits, fitTrue, setZoomT, panTrue, stepTrue, drawTrue } from './lineup.js';
-import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, exaggerate } from './ui.js';
+import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, exaggerate, hooks } from './ui.js';
 import { updTime, drawRuler, birthday } from './timebar.js';
 import { parseLink } from './share.js';
+import { drawCompare, setCompare } from './compare.js';
+import { touring, tourTick, holdTour, end } from './tour.js';
 import { drawZoomBar } from './zoombar.js';
 import './search.js';
 import './keys.js';
@@ -29,7 +31,7 @@ function resize() {
    Two fingers only zoom: on a touch screen the view turns and tilts with the sliders, never by accident. */
 const ptrs = new Map(); let moved = 0, turning = false, two = null;
 const inMap = () => S.mode === 'map';
-const zoomBy = (f, x, y) => { if (inMap()) { grab(); setZoom(tgt.z * f, x, y); } else setZoomT(tc.z * f, x, y); };
+const zoomBy = (f, x, y) => { if (inMap()) { grab(); setZoom(tgt.z * f, x, y); } else if (S.mode === 'true') setZoomT(tc.z * f, x, y); };
 function pair() { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) }; }
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', e => {
@@ -44,7 +46,7 @@ cv.addEventListener('pointermove', e => {
     const q = pair(); moved = 99; if (two.d) zoomBy(q.d / two.d, q.x, q.y); two = q;
   } else if (ptrs.size === 1) {
     moved += Math.abs(dx) + Math.abs(dy); if (moved <= 4) return;
-    if (turning) orbit(-dx * .3, -dy * .3); else (inMap() ? pan : panTrue)(dx, dy);
+    if (turning) orbit(-dx * .3, -dy * .3); else if (inMap()) pan(dx, dy); else if (S.mode === 'true') panTrue(dx, dy);
   }
 });
 cv.addEventListener('pointerup', e => { if (!ptrs.delete(e.pointerId)) return; two = null; cv.style.cursor = 'grab'; if (moved < 5 && !turning) click(e.offsetX, e.offsetY); moved = 99; });
@@ -53,6 +55,8 @@ cv.addEventListener('wheel', e => { e.preventDefault(); zoomBy(Math.exp(-e.delta
 $('zin').onclick = () => zoomBy(1.6, S.VX, S.VY);
 $('zout').onclick = () => zoomBy(1 / 1.6, S.VX, S.VY);
 function click(mx, my) {
+  if (touring()) { holdTour(); return; }
+  if (S.mode === 'compare') return;
   if (S.mode === 'true') { const h = trueHits.find(h => Math.hypot(mx - h.x, my - h.y) < h.r + 8); if (h) peek(h.p); return; }
   let best = null, bd = 1e9;
   /* spacecraft, moons and far-off things first: they are small, and only listed when they are easy to see */
@@ -66,28 +70,31 @@ function click(mx, my) {
 }
 
 /* ---- opening a shared link ---- */
-function openLink() {
-  const o = parseLink(location.hash); if (!o) return;
-  stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone);
+function openLink(hash = location.hash) {
+  const o = parseLink(hash); if (!o) return;
+  end(false); stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone);
   if (!(o.birthday && birthday(o.birthday, true))) {
     if (o.d !== undefined) goTo(o.d); else goLive();
     solve(clock.d); setMode('map');
     if (o.measure) { measure(...o.measure); if (o.at) S.follow = false; } else if (o.body) { select(o.body); if (o.at) S.follow = false; } else { mark(null); S.follow = false; }
     if (o.span) { S.interacted = true; if (o.at) [tgt.x, tgt.y, tgt.h] = o.at; setZoom(freeSide() / o.span, S.VX, S.VY); }
     if (o.size) { setMode('true'); if (o.body) select(o.body); }
+    if (o.compare) { setMode('compare'); setCompare(o.compare); }
   }
   S.guest = o.guest; face(o.turn, o.tilt); snapView(); snapCam();
 }
-window.addEventListener('hashchange', openLink);
+window.addEventListener('hashchange', () => openLink());
+/* a view saved as a link; one with nothing after the # is the opening view */
+hooks.open = url => { setMode('map', true); reset(); openLink(url.includes('#') ? url.slice(url.indexOf('#')) : '#tilt=0'); };
 
 /* ---- go ---- */
 let last = performance.now(), tick = 0;
 function frame(now) {
   const dt = Math.min(Math.max(now - last, 0) / 1000, .1), ez = 1 - Math.pow(.88, dt * 60); last = now; /* same easing at any frame rate */
-  if (S.mode === 'map') { stepClock(dt); solve(clock.d); stepCamera(dt, ez); } else stepTrue(ez);
+  if (S.mode === 'map') { stepClock(dt); tourTick(dt); solve(clock.d); stepCamera(dt, ez); } else if (S.mode === 'true') stepTrue(ez);
   stepView(ez);
   ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-  if (S.mode === 'map') { drawMap(now, dt); drawRuler(ez); updTime(); } else drawTrue(now);
+  if (S.mode === 'map') { drawMap(now, dt); drawRuler(ez); updTime(); } else if (S.mode === 'true') drawTrue(now); else drawCompare(now, dt);
   if (++tick % 6 === 0) updHud();
   drawZoomBar();
   requestAnimationFrame(frame);
@@ -95,6 +102,6 @@ function frame(now) {
 applyScale(); solve(clock.d);
 setCtrl(innerWidth > 900 && innerHeight > 560); reset();
 new ResizeObserver(resize).observe(main);
-for (const el of [document.querySelector('header'), $('dock')]) new ResizeObserver(() => { insets(); }).observe(el);
+for (const el of [document.querySelector('header'), $('dock'), $('tour'), $('compare')]) new ResizeObserver(() => { insets(); }).observe(el);
 resize(); openLink();
 requestAnimationFrame(frame);

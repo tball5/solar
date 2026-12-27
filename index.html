@@ -18,6 +18,7 @@
     <div class="seg" id="views" role="group" aria-label="View">
       <button id="mapTab" class="on">Orbit<span class="long"> map</span></button>
       <button id="lineupTab">True size<span class="long"> view</span></button>
+      <button id="compareTab">Compare</button>
     </div>
     <button class="tool" id="searchBtn" aria-label="Search" title="Search (/)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg></button>
     <div class="rail" id="chips" role="toolbar" aria-label="Select a body"></div>
@@ -45,6 +46,7 @@
       <div class="uniHint">sizes &amp; distances on one true scale</div>
     </div>
     <div class="row"><button id="craftBtn" aria-pressed="false">Spacecraft</button><button id="zoneBtn" aria-pressed="false">Habitable zone</button></div>
+    <button id="toursBtn">Guided tours</button>
     <div class="uniHint touch">Pinch to zoom. Only the sliders tilt or turn the view.</div>
     <div class="row" id="last"><button id="zenBtn">Hide everything</button><button id="keysBtn">Shortcuts</button></div>
   </section>
@@ -75,12 +77,31 @@
         <button id="playBtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="playIcon" d=""/></svg></button>
       </div>
       <div class="rate">
-        <div class="speed"><input type="range" id="speed" min="0" max="1000" value="0" step="1" aria-label="Speed"><div id="marks" aria-hidden="true"></div></div>
+        <div class="speed"><input type="range" id="speed" class="slide" min="0" max="1000" value="0" step="1" aria-label="Speed"><div id="marks" class="marks" aria-hidden="true"></div></div>
         <span id="rateOut" class="mono"></span>
       </div>
       <button id="dateBtn" aria-expanded="false" aria-controls="travel"><b id="dateOut"></b><span id="timeOut" class="mono"></span></button>
     </div>
     <canvas id="ruler" tabindex="0" role="application" aria-label="Date ruler. Drag, or use the arrow keys, to move through time."></canvas>
+  </section>
+  <section id="compare" aria-label="Compare worlds">
+    <div class="scroll"><table id="cmpTable"></table></div>
+    <div class="cmpFoot">
+      <button id="cmpAdd">+ Add<span class="long"> a world</span></button>
+      <label for="mine">You weigh</label><input type="number" id="mine" min="1" max="4999" inputmode="decimal"><button id="unit"></button>
+    </div>
+    <div class="rate"><span class="lab">Spin</span><div class="speed"><input type="range" id="spin" class="slide" min="0" max="1000" step="1" aria-label="How fast they spin"><div id="spinMarks" class="marks" aria-hidden="true"></div></div><span id="spinOut" class="mono"></span></div>
+  </section>
+  <section id="tour" class="hidden" aria-label="Guided tour">
+    <div class="thead"><b id="tourName"></b><span id="tourCount"></span><span id="tourWhen" class="mono"></span><button id="tourEnd" aria-label="End the tour">✕</button></div>
+    <p id="tourText" aria-live="polite"></p>
+    <div id="tourBar" aria-hidden="true"></div>
+    <div class="trow">
+      <button id="tourBack" aria-label="Back a step"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M12 2.5v11L4.5 8zM3 3h1.5v10H3z"/></svg></button>
+      <button id="tourPlay"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="tourIcon" d=""/></svg></button>
+      <button id="tourNext" aria-label="Next step"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M4 2.5v11L11.5 8zM11.5 3H13v10h-1.5z"/></svg></button>
+      <button id="tourMore"></button>
+    </div>
   </section>
   <div id="pick" class="hidden" role="status"><span id="pickMsg"></span><button id="pickStop">Cancel</button></div>
   <button id="unzen">Show controls</button>

@@ -105,7 +105,7 @@ for (const m of MOMENTS) {
   b.onclick = () => { setTravel(false); visit(m); }; $('moments').append(b);
 }
 export function visit(m) {
-  if (S.mode === 'true') setMode('map', true);
+  if (S.mode !== 'map') setMode('map', true);
   const body = PLACES.find(b => b.n === m.body) || null, earth = PL[2], stats = [];
   goTo(toDays(Date.parse(m.at))); solve(clock.d);
   for (const f of m.facts || []) {
@@ -126,6 +126,7 @@ export function visit(m) {
 export function birthday(day, shared) {
   const t = parseDay(day), now = Date.now(); if (!t || +t > now + 432e5) return false;
   const years = Math.max(0, now - t) / 864e5 / 365.25636, km = years * 939.9e6;
+  if (S.mode !== 'map') setMode('map', true);
   goTo(toDays(+t)); solve(clock.d); reset(false);
   const far = km < 1e9 ? Math.round(km / 1e6) + ' million' : (km / 1e9).toFixed(1) + ' billion';
   card({
