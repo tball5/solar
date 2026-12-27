@@ -4,7 +4,7 @@ import { PL, ALLB, HALLEY } from './bodies.js';
 import { RATES, clock, date, today, goLive, goTo, scrub, togglePlay, changeRate, reverse } from './clock.js';
 import { toDays, toMs, moonPosition, AU_KM, LIGHT_AU_PER_DAY, DMIN, DMAX } from './ephemeris.js';
 import { flyTo, freeSide, insets, phone } from './camera.js';
-import { $, card, mark, reset, setScale, setCtrl, share } from './ui.js';
+import { $, card, mark, reset, setMode, setScale, setCtrl, share } from './ui.js';
 import { link } from './share.js';
 import { MOMENTS } from './moments.js';
 
@@ -77,6 +77,7 @@ function parseDay(s) {
   const t = at(+m[1], m[2] - 1, +m[3], 12); return t.getMonth() === m[2] - 1 && toDays(+t) >= DMIN && toDays(+t) <= DMAX ? t : null;
 }
 function setTravel(o) {
+  if (!o && travel.contains(document.activeElement)) $('dateBtn').focus(); /* so shortcuts work again */
   travel.classList.toggle('hidden', !o); $('dateBtn').classList.toggle('on', o); $('dateBtn').setAttribute('aria-expanded', o);
   if (o) { $('goDate').value = iso(date()); $('bday').max = iso(new Date()); $('travelMsg').textContent = ''; if (phone()) setCtrl(false); }
 }
@@ -97,7 +98,8 @@ for (const m of MOMENTS) {
   const s = document.createElement('span'); s.textContent = fmtDay(new Date(m.at)); b.append(s);
   b.onclick = () => { setTravel(false); visit(m); }; $('moments').append(b);
 }
-function visit(m) {
+export function visit(m) {
+  if (S.mode === 'true') setMode('map', true);
   const body = ALLB.find(b => b.n === m.body) || null, earth = PL[2], stats = [];
   goTo(toDays(Date.parse(m.at))); solve(clock.d);
   for (const f of m.facts || []) {

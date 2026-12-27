@@ -1,6 +1,6 @@
 /* A view as a link. Everything sits after the #, which browsers never send to a server. */
 import { S, cam, tgt } from './state.js';
-import { SUN, ALLB } from './bodies.js';
+import { byId } from './places.js';
 import { clock } from './clock.js';
 import { toDays, toMs } from './ephemeris.js';
 import { freeSide } from './camera.js';
@@ -12,13 +12,14 @@ export function link(birthday) {
   if (birthday) p.set('birthday', birthday);
   else {
     if (!clock.live) p.set('t', new Date(toMs(clock.d)).toISOString().slice(0, 16) + 'Z');
-    if (S.sel) p.set('body', S.sel.n.toLowerCase());
+    if (S.sel) p.set('body', S.sel.id);
     if (S.mode === 'true') p.set('view', 'size');
     /* the span of world that fits the short side, so it frames the same on any screen */
     if (S.interacted) { p.set('span', num(freeSide() / tgt.z)); if (!S.follow) p.set('at', [cam.x, cam.y, cam.h].map(num).join(',')); }
   }
   if (S.unified) p.set('scale', 'unified'); else if (S.dist === 'true') p.set('scale', 'true');
-  if (S.tilt) p.set('tilt', S.tilt);
+  if (Math.round(S.tilt)) p.set('tilt', Math.round(S.tilt));
+  const yaw = Math.round((S.yaw % 360 + 360) % 360) % 360; if (yaw) p.set('turn', yaw);
   if (S.sizeS !== 1) p.set('size', Math.round((1 - S.sizeS) * 100));
   const q = p.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
   return location.origin + location.pathname + (q ? '#' + q : '');
@@ -29,11 +30,11 @@ export function parseLink(hash) {
   if (![...p.keys()].length) return null;
   const t = Date.parse(p.get('t') || ''); if (!isNaN(t)) out.d = toDays(t);
   if (/^\d{4}-\d\d-\d\d$/.test(p.get('birthday') || '')) out.birthday = p.get('birthday');
-  out.body = [SUN, ...ALLB].find(b => b.n.toLowerCase() === p.get('body')) || null;
+  out.body = byId(p.get('body'));
   out.size = p.get('view') === 'size';
   out.dist = p.get('scale') === 'true' || p.get('scale') === 'unified' ? 'true' : 'compressed'; out.unified = p.get('scale') === 'unified';
-  out.tilt = Math.round(n('tilt', 0, 180) ?? 0); out.exaggerate = Math.round(n('size', 0, 100) ?? 0);
-  out.span = n('span', .001, 1e14);
-  const at = (p.get('at') || '').split(',').map(Number); out.at = at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e14) ? at : null;
+  out.tilt = Math.round(n('tilt', 0, 180) ?? 0); out.turn = Math.round(n('turn', 0, 360) ?? 0); out.exaggerate = Math.round(n('size', 0, 100) ?? 0);
+  out.span = n('span', .001, 1e15);
+  const at = (p.get('at') || '').split(',').map(Number); out.at = at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e15) ? at : null;
   return out;
 }

@@ -2,7 +2,9 @@
 import{ctx}from'./state.js';
 export function drawSun(s,r){const g=ctx.createRadialGradient(s.x,s.y,0,s.x,s.y,r*1.175);g.addColorStop(0,'#FFF6DC');g.addColorStop(.62,'#FFD98F');g.addColorStop(.83,'rgba(255,180,90,.4)');g.addColorStop(.93,'rgba(255,150,60,.08)');g.addColorStop(1,'rgba(255,140,50,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,r*1.175,0,6.283);ctx.fill();}
 export function shade(s,r,ang){const g=ctx.createLinearGradient(s.x-Math.cos(ang)*r,s.y-Math.sin(ang)*r,s.x+Math.cos(ang)*r,s.y+Math.sin(ang)*r);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.45,'rgba(3,5,14,.06)');g.addColorStop(1,'rgba(3,5,14,.8)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,r,0,6.283);ctx.fill();}
-export function rings(s,r,a0,a1){const m=r*1.78,ry=.42;ctx.lineWidth=Math.max(r*.34,1);ctx.strokeStyle='rgba(198,182,140,.55)';ctx.beginPath();ctx.ellipse(s.x,s.y,m,m*ry,0,a0,a1);ctx.stroke();ctx.lineWidth=Math.max(r*.1,.6);ctx.strokeStyle='rgba(160,145,108,.35)';ctx.beginPath();ctx.ellipse(s.x,s.y,r*2.18,r*2.18*ry,0,a0,a1);ctx.stroke();}
+/* q: how open the rings look (0 edge-on, 1 face-on), rot: their angle on screen. Half 0..PI is the near side. */
+export function rings(s,r,a0,a1,q=.42,rot=0){const k=Math.max(q,.012);
+for(const[i,o,c]of[[1.61,1.95,'rgba(198,182,140,.55)'],[2.13,2.23,'rgba(160,145,108,.35)']]){ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(s.x,s.y,r*o,r*o*k,rot,a0,a1);ctx.ellipse(s.x,s.y,r*i,r*i*k,rot,a1,a0,true);ctx.fill();}}
 export function surface(p,s,r){ctx.save();ctx.beginPath();ctx.arc(s.x,s.y,r,0,6.283);ctx.clip();
 if(p.n==='Jupiter'){const b=[[-.55,.13,'rgba(125,88,58,.38)'],[-.22,.1,'rgba(245,230,205,.3)'],[.05,.12,'rgba(125,88,58,.32)'],[.38,.1,'rgba(125,88,58,.28)']];for(const bb of b){ctx.fillStyle=bb[2];ctx.fillRect(s.x-r,s.y+bb[0]*r,2*r,bb[1]*2*r);}ctx.fillStyle='rgba(165,82,52,.6)';ctx.beginPath();ctx.ellipse(s.x+r*.3,s.y+r*.32,r*.17,r*.1,0,0,6.283);ctx.fill();}
 if(p.n==='Saturn'){ctx.fillStyle='rgba(150,125,85,.25)';for(const o of[-.4,-.05,.32])ctx.fillRect(s.x-r,s.y+o*r,2*r,.2*r);}
