@@ -2,7 +2,8 @@
    Planets, the sun and Halley move, so their positions come from state.js; the rest have a fixed `at`.
    span: how much of the map to show around it, in world px. */
 import { PL, SUN, HALLEY, MOONS } from './bodies.js';
-import { MOON_ORBITS } from './ephemeris.js';
+import { MOON_ORBITS, toMs } from './ephemeris.js';
+import { clock } from './clock.js';
 import { CRAFT } from './craft.js';
 
 const RAD = Math.PI / 180, AU = 64;
@@ -24,7 +25,8 @@ export const GALAXY = {
   v: { x: toCentre.y * north.z - toCentre.z * north.y, y: toCentre.z * north.x - toCentre.x * north.z, z: toCentre.x * north.y - toCentre.y * north.x }
 };
 
-const lightLeft = ly => String(new Date().getFullYear() - Math.round(ly));
+/* for the date on the map, so it changes as time does */
+const lightLeft = ly => () => String(new Date(toMs(clock.d - ly * 365.25)).getUTCFullYear());
 const voyager = ly => (Math.round(ly * 299792.458 / 16.9 / 1000) * 1000).toLocaleString() + ' years';
 export const STARS = [
   ['Alpha Centauri', 4.37, 219.90, -60.83, '#FFE9B5', 'Sun-like pair', 'Two stars much like the sun, circling each other every 80 years. Together with Proxima they are our nearest neighbours.'],

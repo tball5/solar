@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { clock } from '../js/clock.js';
+import { toDays } from '../js/ephemeris.js';
 import { PLACES, STARS, GALAXY, SATURN_POLE, byId } from '../js/places.js';
 
 const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z, len = a => Math.hypot(a.x, a.y, a.z);
@@ -23,3 +25,7 @@ test('the Milky Way lies at its real angle', () => {
   near(GALAXY.v, 347.3, 59.6, 1); /* the way the sun is moving, toward Cygnus */
 });
 test('Saturn is tipped 28 degrees to the plane of the planets', () => assert.ok(Math.abs(ecl(SATURN_POLE)[1] - 61.95) < .3));
+test('a star\u2019s light left in a year that fits the date on the map', () => {
+  const f = byId('sirius').f.find(([k]) => k.startsWith('Its light'))[1], at = (y, m) => { clock.d = toDays(Date.UTC(y, m, 1)); return f(); };
+  assert.equal(at(1700, 5), '1691'); assert.equal(at(2026, 11), '2018'); assert.equal(at(2400, 0), '2391');
+});

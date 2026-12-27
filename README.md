@@ -14,8 +14,9 @@ There is no build step: GitHub Pages serves these files as they are.
 - `js/craft.js`, `js/paths.js`: spacecraft and where they have been, from JPL data
 - `js/measure.js`: the distance ruler and the pulse of light
 - `js/tours.js`, `js/tour.js`: what the guided tours say and show, and what plays them
-- `js/compare.js`, `js/worlds.js`, `js/globe.js`: Compare mode, its numbers (from NASA and JPL) and its globes
-- `js/photo.js`, `js/facing.js`: realistic planets, and which way each one is facing (from the IAU's report on rotational elements)
+- `js/compare.js`, `js/worlds.js`: Compare mode and its numbers (from NASA and JPL)
+- `js/globe.js`: the drawn worlds, used in every view
+- `js/photo.js`, `js/facing.js`: realistic planets, and which way every world is facing (from the IAU's report on rotational elements)
 - `img/`: the pictures they use, fetched only when needed
 - `js/transfer.js`, `js/launch.js`, `js/probe.js`: Launch a probe: the orbit maths, the panel, and the path on the map
 - `js/poster.js`: Save a picture. `js/sound.js`: the optional hum

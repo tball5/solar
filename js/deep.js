@@ -11,17 +11,15 @@ const lerp = (l, a, b) => Math.min(1, Math.max(0, (l - a) / (b - a)));
 const band = (z, a, b, c, d) => { const l = Math.log10(z); return Math.min(lerp(l, a, b), 1 - lerp(l, c, d)); };
 
 /* ---- backdrop: stars all around, seen in perspective so they turn with the view ---- */
-let backdrop = [], shown = [], key = '';
-export function genStars() {
-  const n = Math.min(16000, Math.round(S.W * S.H / 80)), cols = ['#ffffff', '#ffffff', '#cfe0ff', '#ffe9c9'];
-  backdrop = Array.from({ length: n }, () => { const z = rnd() * 2 - 1, t = rnd() * TAU, q = Math.sqrt(1 - z * z); return { x: q * Math.cos(t), y: q * Math.sin(t), z, r: .3 + rnd() * 1.1, a: .12 + rnd() * .7, tw: rnd() * 6, c: pick(cols) }; });
-  key = '';
-}
+/* Made once and always seen at the same size, so the sky holds still when the window changes shape */
+const TINTS = ['#ffffff', '#ffffff', '#cfe0ff', '#ffe9c9'], VIEW = 1150;
+const BACKDROP = Array.from({ length: 16000 }, () => { const z = rnd() * 2 - 1, t = rnd() * TAU, q = Math.sqrt(1 - z * z); return { x: q * Math.cos(t), y: q * Math.sin(t), z, r: .3 + rnd() * 1.1, a: .12 + rnd() * .7, tw: rnd() * 6, c: pick(TINTS) }; });
+let shown = [], key = '';
 export function drawStars(now, fade = 1) {
   const { W, H } = S, k = [W, H, S.vt, S.vy].join();
   if (k !== key) {
-    key = k; shown = []; const F = Math.max(W, H) * .8;
-    for (const s of backdrop) { const q = turn(s.x, s.y, s.z); if (q.d > -.2) continue; const x = W / 2 - q.x / q.d * F, y = H / 2 - q.y / q.d * F; if (x > 0 && x < W && y > 0 && y < H) shown.push({ s, x, y }); }
+    key = k; shown = [];
+    for (const s of BACKDROP) { const q = turn(s.x, s.y, s.z); if (q.d > -.2) continue; const x = W / 2 - q.x / q.d * VIEW, y = H / 2 - q.y / q.d * VIEW; if (x > 0 && x < W && y > 0 && y < H) shown.push({ s, x, y }); }
   }
   if (fade <= 0) return;
   for (const { s, x, y } of shown) { ctx.globalAlpha = fade * s.a * (.82 + .18 * Math.sin(now / 900 + s.tw)); ctx.fillStyle = s.c; ctx.fillRect(x, y, s.r, s.r); }
