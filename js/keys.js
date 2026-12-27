@@ -3,7 +3,7 @@ import { S, tgt } from './state.js';
 import { PL, SUN } from './bodies.js';
 import { orbit, face, setZoom, grab } from './camera.js';
 import { togglePlay, nudgeSpeed, goLive } from './clock.js';
-import { $, select, reset, setMode, setScale, setZen, setCraft, setZone, showKeys } from './ui.js';
+import { $, select, reset, setMode, setScale, setZen, setCraft, setZone, toggleReal, showKeys } from './ui.js';
 import { openSearch } from './search.js';
 import { startMeasure, stopPicking } from './measure.js';
 import { touring, toggleTour, stepTour, end, openTours } from './tour.js';
@@ -15,7 +15,7 @@ const MAP = {
   ArrowLeft: () => orbit(6, 0), ArrowRight: () => orbit(-6, 0), ArrowUp: () => orbit(0, 5), ArrowDown: () => orbit(0, -5),
   t: () => face(0, 0), u: () => setScale('true', !S.unified), ' ': togglePlay, c: () => setCraft(!S.craft), z: () => setZone(!S.zone)
 };
-const ANY = { r: () => S.mode === 'true' ? $('resetBtn').click() : S.mode === 'map' && reset(), g: openTours, v: () => setMode(S.mode === 'compare' ? 'map' : 'compare'), h: () => setZen(!document.body.classList.contains('zen')), '/': openSearch, '?': showKeys, 0: () => select(SUN), m: () => startMeasure(S.sel), Escape: () => stopPicking() || setZen(false) };
+const ANY = { r: () => S.mode === 'true' ? $('resetBtn').click() : S.mode === 'map' && reset(), g: openTours, p: toggleReal, v: () => setMode(S.mode === 'compare' ? 'map' : 'compare'), h: () => setZen(!document.body.classList.contains('zen')), '/': openSearch, '?': showKeys, 0: () => select(SUN), m: () => startMeasure(S.sel), Escape: () => stopPicking() || setZen(false) };
 PLANETS.forEach((p, k) => { ANY[k + 1] = () => select(p); });
 const TOUR = { ' ': toggleTour, ArrowRight: () => stepTour(1), ArrowLeft: () => stepTour(-1), Escape: () => end(true) };
 document.addEventListener('keydown', e => {

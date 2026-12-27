@@ -10,6 +10,10 @@ import{drawStars,starFade,drawDeep}from'./deep.js';
 import{drawPaths,drawCraft}from'./craftmap.js';
 import{drawMeasure}from'./measure.js';
 import{drawSun,shade,rings,surface}from'./art.js';
+import{realness,paint}from'./photo.js';
+import{facing}from'./facing.js';
+import{rate}from'./clock.js';
+import{world}from'./worlds.js';
 const BELT=[];for(let i=0;i<650;i++){const au=2.1+Math.random()*1.2;BELT.push({au:au,th:Math.random()*6.283,per:Math.pow(au,1.5),up:(Math.random()-.5)*.3,s:Math.random()*1.1+.5,al:.12+Math.random()*.33});}
 const minR=()=>S.unified?.5:1.6-1.1*S.sizeS;
 /* Stroke an orbit, splitting only the on-screen arcs until they sit within .2px of the true curve. */
@@ -26,6 +30,8 @@ if(chosen(HALLEY)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.b
 if(HALLEY.apx*cam.z>18||chosen(HALLEY))label('Halley',s.x,s.y-r-8,NAME,chosen(HALLEY)?CHOSEN:11,{below:2*r+24});}
 /* moons that can be clicked this frame */
 export let moonHits=[];
+/* the real thing, facing the way it does right now with the sun where it is. wp: where it is on the map */
+function photo(p,wp,s,r,alpha){const f=facing(p.n,clock.d),v=q=>turn(q.x,q.y,q.z);paint(p,s.x,s.y,r,{pole:v(f.pole),prime:v(f.prime),east:v(f.east)},v({x:-wp.x,y:-wp.y,z:-wp.z}),{alpha,blur:Math.min(1,Math.max(0,Math.abs(rate())*24/world(p).h-1.2))});}
 const NAME='rgba(206,214,232,.85)';
 function drawMoon(m,wp,ang,behind){const r=m.r*cam.z,clear=m.a*cam.z>(m.far?120:26);if(r<=.55&&!clear&&!chosen(m))return;/* tiny moons show as a dot once they stand clear of their planet */
 const o=moonOffset(m);if(turn(o.x,o.y,o.z).d<0!==behind)return;
@@ -37,8 +43,8 @@ ctx.strokeStyle=chosen(m)?'rgba(165,190,240,.4)':'rgba(150,170,215,.13)';ctx.lin
 if(pair){const c=plutoCentre(),b=w2s(c.x,c.y,c.z);lap(c,1-PLUTO_SHARE);if(!blurred(m)){lap(c,-PLUTO_SHARE);ctx.strokeStyle='rgba(242,194,114,.6)';ctx.beginPath();ctx.moveTo(b.x-4,b.y);ctx.lineTo(b.x+4,b.y);ctx.moveTo(b.x,b.y-4);ctx.lineTo(b.x,b.y+4);ctx.stroke();}}
 else lap(wp,1);}
 if(blurred(m)&&!chosen(m))return;
-const s=at(o);ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(s.x,s.y,Math.max(r,1),0,6.283);ctx.fill();if(r>1.8)shade(s,r,ang);
-if(chosen(m)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
+const s=at(o),real=realness(m,r);if(real<1){ctx.fillStyle=m.col;ctx.beginPath();ctx.arc(s.x,s.y,Math.max(r,1),0,6.283);ctx.fill();if(r>1.8)shade(s,r,ang);}if(real)photo(m,{x:wp.x+o.x,y:wp.y+o.y,z:wp.z+o.z},s,r,real);
+if(chosen(m)&&!(real&&r>40)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
 if(clear){moonHits.push({p:m,x:s.x,y:s.y,r:Math.max(r,8)});label(m.n,s.x,s.y-r-6,'rgba(200,208,226,.7)',chosen(m)?CHOSEN:m.dk/2,{below:2*r+22});}}
 /* Saturn's rings lie in its equator, so how open they look depends on where we look from */
 function saturnRings(s,r,near){const n=turn(SATURN_POLE.x,SATURN_POLE.y,SATURN_POLE.z),f=n.d<0?1:-1;
@@ -65,13 +71,16 @@ const p=it.p,wp=it.wp;if(cam.z<5e-4&&p.vr*cam.z<.25)continue;const s=w2s(wp.x,wp
 /* a moon can be in view when its planet isn't */
 if(p.moons)for(const m of p.moons)drawMoon(m,wp,ang,true);
 if(off){if(p.moons)for(const m of p.moons)drawMoon(m,wp,ang,false);continue;}
+const real=realness(p,r);
+if(real<1){
 if(p.n==='Saturn'&&r>3)saturnRings(s,r,false);
 ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(s.x,s.y,r,0,6.283);ctx.fill();
 if(r>15)surface(p,s,r);
 if(r>2.5)shade(s,r,ang);
-if(p.n==='Saturn'&&r>3)saturnRings(s,r,true);
+if(p.n==='Saturn'&&r>3)saturnRings(s,r,true);}
+if(real)photo(p,wp,s,r,real);
 if(p.moons)for(const m of p.moons)drawMoon(m,wp,ang,false);
-if(chosen(p)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
+if(chosen(p)&&!(real&&r>40)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
 if(p.apx*cam.z>18||chosen(p))label(p.n,s.x,s.y-r-8,NAME,chosen(p)?CHOSEN:p.d,{below:2*r+24});}
 if(cam.z<2.5&&cam.z>2e-3)label('Sun',ss.x,ss.y-sr*1.1-8,NAME,SUN.d);
 drawCraft();drawMeasure(dt);writeLabels();}

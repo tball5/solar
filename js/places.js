@@ -9,7 +9,7 @@ const RAD = Math.PI / 180, AU = 64;
 export const PXLY = AU * 63241; /* one light-year in world px */
 
 /* sky position (RA, Dec in degrees, J2000) -> unit vector in world axes */
-function sky(ra, dec) {
+export function sky(ra, dec) {
   const c = Math.cos(dec * RAD), x = c * Math.cos(ra * RAD), y = c * Math.sin(ra * RAD), z = Math.sin(dec * RAD), ce = Math.cos(23.4393 * RAD), se = Math.sin(23.4393 * RAD);
   return { x, y: -(y * ce + z * se), z: z * ce - y * se };
 }

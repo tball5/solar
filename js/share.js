@@ -12,7 +12,7 @@ const num = v => String(Number(v.toPrecision(7)));
 export function link(birthday) {
   const p = new URLSearchParams();
   if (birthday) p.set('birthday', birthday);
-  else if (S.mode === 'compare') return location.origin + location.pathname + '#compare=' + S.compare.map(p => p.id).join(',');
+  else if (S.mode === 'compare') return location.origin + location.pathname + '#compare=' + S.compare.map(p => p.id).join(',') + (S.real ? '&look=real' : '');
   else {
     if (!clock.live) p.set('t', new Date(toMs(clock.d)).toISOString().slice(0, 16) + 'Z');
     if (S.sel && S.sel.pair) p.set('measure', S.sel.ends.map(b => b.id).join(',')); else if (S.sel) p.set('body', S.sel.id);
@@ -26,6 +26,7 @@ export function link(birthday) {
   if (S.sizeS !== 1) p.set('size', Math.round((1 - S.sizeS) * 100));
   if (S.craft) p.set('craft', 'on'); else if (S.guest) p.set('craft', S.guest.id);
   if (S.zone) p.set('zone', 'on');
+  if (S.real) p.set('look', 'real');
   const q = p.toString().replace(/%3A/g, ':').replace(/%2C/g, ',');
   return location.origin + location.pathname + (q ? '#' + q : '');
 }
@@ -39,6 +40,7 @@ export function parseLink(hash) {
   const ends = (p.get('measure') || '').split(',').map(byId); if (ends.length === 2 && ends[0] !== ends[1] && ends.every(measurable)) out.measure = ends;
   const set = [...new Set((p.get('compare') || '').split(',').map(byId))].filter(comparable); if (set.length) out.compare = set.slice(0, 4);
   out.craft = p.get('craft') === 'on'; const guest = byId(p.get('craft')); out.guest = guest && guest.craft ? guest : null; out.zone = p.get('zone') === 'on';
+  out.real = p.get('look') === 'real';
   out.size = p.get('view') === 'size';
   out.dist = p.get('scale') === 'true' || p.get('scale') === 'unified' ? 'true' : 'compressed'; out.unified = p.get('scale') === 'unified';
   out.tilt = Math.round(n('tilt', 0, 180) ?? 0); out.turn = Math.round(n('turn', 0, 360) ?? 0); out.exaggerate = Math.round(n('size', 0, 100) ?? 0);
