@@ -83,7 +83,7 @@ export function craftWorld(c, d, rel) {
   const p = rawAt(c, d), r = Math.hypot(p.x, p.y, p.z); let L = squeeze ? 64 * Math.sqrt(r) : 64 * r;
   if (c.loops && !S.unified) L = Math.pow(L ** 4 + (SUN.vr * 1.12) ** 4, .25); /* the sun is drawn oversized, so keep Parker outside it */
   const w = { x: p.x * L / r, y: -p.y * L / r, z: p.z * L / r };
-  for (const { v, w: share, q } of nearVisits(c, p, d)) {
+  for (const { v, w: share, q } of nearVisits(c, p, d, squeeze)) {
     const b = c.stops[v.planet], x = q.x - v.ex, y = q.y - v.ey, z = q.z - v.ez, k = squeeze ? 64 / Math.sqrt(Math.hypot(x, y, z)) : 64;
     w.x += share * (q.x * b.k - x * k); w.y -= share * (q.y * b.k - y * k); w.z += share * (q.z * b.k - z * k);
   }

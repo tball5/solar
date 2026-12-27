@@ -30,12 +30,13 @@ export function rawAt(c, d) {
   const v = k => (2 * s3 - 3 * s2 + 1) * a[k] + (s3 - 2 * s2 + s) * h * a[k + 3] + (3 * s2 - 2 * s3) * b[k] + (s3 - s2) * h * b[k + 3];
   return { x: v(1), y: v(2), z: v(3) };
 }
-/* How strongly a craft at p (AU) belongs with each planet it visits: 1 at the planet, 0 far away */
-export function nearVisits(c, p, d) {
+/* How strongly a craft at p (AU) belongs with each planet it visits: 1 at the planet, 0 far away.
+   squeezed: for the compressed map, where Pluto's long orbit puts it well inside the path, so ease over gently. */
+export function nearVisits(c, p, d, squeezed) {
   const out = [];
   for (const v of c.visits) {
-    if (Math.abs(d - v.d) > 2500) continue;
-    const q = planetAt(v.planet, d), dx = p.x - q.x + v.ex, dy = p.y - q.y + v.ey, dz = p.z - q.z + v.ez, r = .12 * Math.hypot(q.x, q.y, q.z), w = Math.exp(-(dx * dx + dy * dy + dz * dz) / (r * r));
+    const gentle = squeezed && v.planet === 'Pluto'; if (Math.abs(d - v.d) > (gentle ? 9000 : 2500)) continue;
+    const q = planetAt(v.planet, d), dx = p.x - q.x + v.ex, dy = p.y - q.y + v.ey, dz = p.z - q.z + v.ez, r = (gentle ? .4 : .12) * Math.hypot(q.x, q.y, q.z), w = Math.exp(-(dx * dx + dy * dy + dz * dz) / (r * r));
     if (w > 1e-4) out.push({ v, w, q });
   }
   return out;
