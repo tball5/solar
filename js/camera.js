@@ -1,4 +1,5 @@
 /* Camera: projection, framing, flights, zooming, turning and following. */
+import { hasPhoto } from './photo.js';
 import { S, cam, tgt, setView, MAXZ, maxExt, bodyPos, reduced } from './state.js';
 
 const $ = id => document.getElementById(id), main = document.querySelector('main'), header = document.querySelector('header');
@@ -34,7 +35,7 @@ export function insets() {
   const cmp = $('compare'); if (cmp.offsetHeight && cmp.offsetTop > H * .3) inB = cmp.offsetTop;
   const under = H - inB;
   set('--top', inT); set('--dock', under);
-  midX = (H <= 500 && panel.offsetWidth ? panel.offsetLeft : W) / 2;
+  midX = (H <= 500 && !phone() && panel.offsetWidth ? panel.offsetLeft : W) / 2;
   let zb = dock.offsetHeight && (W + dock.offsetWidth) / 2 > W - 90 ? under + 8 : 14;
   if (phone()) { if (panel.offsetHeight) { inB = panel.offsetTop; zb = H - inB + 8; } if (ctrl.offsetHeight) inT = ctrl.offsetTop + ctrl.offsetHeight; }
   set('--zoomb', zb);
@@ -80,6 +81,7 @@ export function flyTo(p, zoom) {
   if (!z && p.craft) { /* wide enough to reach back to the sun, or to Earth for one that stays there */
     const o = p.near ? bodyPos(p.nearBody) : { x: 0, y: 0, z: 0 }; z = freeSide() / Math.max(2.6 * Math.hypot(at.x - o.x, at.y - o.y, at.z - o.z), 1e-6);
   }
+  if (!z && S.real && hasPhoto(p)) z = freeSide() * (p.n === 'Saturn' ? .19 : .3) / p.vr; /* realistic planets are worth seeing up close */
   if (!z) {
     z = p.n === 'Halley' && !S.unified ? 40 : Math.min(110 / Math.max(p.vr, 1e-9), MAXZ() * .9);
     if (p.moons) z = Math.min(z, Math.max(freeSide() / 2 - 50, 40) / Math.max(...p.moons.filter(m => !m.far).map(m => m.a)));

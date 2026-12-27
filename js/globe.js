@@ -1,6 +1,7 @@
 /* A spinning, tilted globe: bands, spots and faint lines of longitude, so the spin shows on every world. */
 import { ctx } from './state.js';
 import { drawSun, shade, rings } from './art.js';
+import { realness, paint, posed, SIDE } from './photo.js';
 
 const RAD = Math.PI / 180, B = 12 * RAD, cB = Math.cos(B), sB = Math.sin(B); /* we look from a little north of the equator */
 const LAND = 'rgba(104,138,80,.95)', ICE = 'rgba(238,243,248,.88)', DRY = 'rgba(176,152,98,.95)';
@@ -50,6 +51,8 @@ export function globe(p, x, y, r, { spin = 0, tilt = null, blur = 0, axis = true
   const a = (spin % 1) * 2 * Math.PI, L = look(p), sun = p.n === 'Sun', o = { x: 0, y: 0 }, saturn = p.n === 'Saturn';
   ctx.save(); ctx.translate(x, y); ctx.rotate((tilt || 0) * RAD);
   if (axis && tilt !== null) { ctx.strokeStyle = 'rgba(242,194,114,.75)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.lineTo(0, r * 1.3); ctx.stroke(); }
+  const real = realness(p, r);
+  if (real < 1) {
   if (saturn) rings(o, r, Math.PI, 2 * Math.PI, sB);
   if (sun) drawSun(o, r); else { ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.fill(); }
   ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.clip();
@@ -63,8 +66,11 @@ export function globe(p, x, y, r, { spin = 0, tilt = null, blur = 0, axis = true
     ctx.globalAlpha = 1;
   }
   ctx.restore();
+  }
+  if (real) { ctx.save(); ctx.rotate(-(tilt || 0) * RAD); ctx.translate(-x, -y); paint(p, x, y, r, posed(tilt || 0, a), SIDE, { alpha: real, blur }); ctx.restore(); }
   if (axis && tilt !== null) { ctx.strokeStyle = 'rgba(242,194,114,.9)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(0, -r * 1.3); ctx.lineTo(0, -r * cB); ctx.stroke(); ctx.fillStyle = '#F2C272'; ctx.beginPath(); ctx.arc(0, -r * 1.3, 2.2, 0, 6.283); ctx.fill(); } /* the dot marks north */
   ctx.restore();
+  if (real === 1) return;
   if (!sun && r > 2) shade({ x, y }, r, 0);
-  if (saturn) { ctx.save(); ctx.translate(x, y); ctx.rotate((tilt || 0) * RAD); rings(o, r, 0, Math.PI, sB); ctx.restore(); }
+  if (saturn) { ctx.save(); ctx.globalAlpha = 1 - real; ctx.translate(x, y); ctx.rotate((tilt || 0) * RAD); rings(o, r, 0, Math.PI, sB); ctx.restore(); }
 }

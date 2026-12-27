@@ -33,6 +33,7 @@ header>*{pointer-events:auto}
 .sliders label{font-size:12px;color:var(--mut)}
 .sliders span{font-size:11px;color:var(--mut);text-align:right;white-space:nowrap}
 #uniBtn{width:100%;padding:8px 12px}
+.uniHint a{color:inherit}
 .uniHint{font-size:11px;color:var(--mut);margin-top:6px;text-align:center}
 .zoomctl{position:absolute;right:calc(14px + env(safe-area-inset-right));top:var(--top,56px);bottom:calc(var(--zoomb,14px));width:62px;display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .zoomctl>*{pointer-events:auto;flex:none}
@@ -160,7 +161,6 @@ header>*{pointer-events:auto}
 #tourMore{margin-left:auto;padding:0 16px}
 #tourMore.off{visibility:hidden}
 .touring header,.touring #ctrl,.touring #panel,.touring #openPanel,.touring #dock,.touring #travel,.touring .zoomctl,.touring .foot,.touring #unzen{display:none!important}
-#toursBtn{padding:8px 12px}
 @media(max-width:380px){.take{font-size:11px;padding:0}.take span{display:none}#cmpTable td{font-size:11px;letter-spacing:-.02em}}
 /* choosing the far end of a measurement */
 #pick{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(var(--top,56px) + 6px);max-width:calc(100% - 20px);display:flex;align-items:center;gap:12px;background:#0B0F1A;border:1px solid rgba(242,194,114,.55);border-radius:14px;padding:8px 8px 8px 16px;font-size:13px}

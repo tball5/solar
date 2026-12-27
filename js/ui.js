@@ -8,6 +8,7 @@ import { inLineup } from './places.js';
 import { home, flyTo, insets, phone, face } from './camera.js';
 import { fitTrue, centerTrue } from './lineup.js';
 import { link } from './share.js';
+import { photosWork, trouble, hasPhoto } from './photo.js';
 
 export const $ = id => document.getElementById(id);
 const panel = $('panel'), openPanel = $('openPanel'), ctrl = $('ctrl'), ctrlBtn = $('ctrlBtn'), chips = $('chips');
@@ -150,6 +151,17 @@ $('trueDistTab').onclick = () => setScale('true', S.unified);
 
 export function setCraft(on) { S.craft = on; if (!on) S.guest = null; $('craftBtn').classList.toggle('on', on); $('craftBtn').setAttribute('aria-pressed', on); }
 export function setZone(on) { S.zone = on; $('zoneBtn').classList.toggle('on', on); $('zoneBtn').setAttribute('aria-pressed', on); }
+export function setReal(on) {
+  if (on && !photosWork()) { toast('This browser can\u2019t show realistic planets.'); on = false; }
+  S.real = on; $('realBtn').classList.toggle('on', on); $('realBtn').setAttribute('aria-pressed', on); $('credit').hidden = !on;
+}
+trouble.say = () => toast('Couldn\u2019t load the planet pictures. Check your connection.');
+/* switched on by hand: show something for it */
+export function toggleReal() {
+  setReal(!S.real); if (!S.real || S.mode !== 'map') return;
+  if (!hasPhoto(S.sel)) toast('Now pick a planet to see it up close.'); else if (S.sel.vr * cam.z < 40) { if (phone()) setCtrl(false); flyTo(S.sel); }
+}
+$('realBtn').onclick = toggleReal;
 $('craftBtn').onclick = () => setCraft(!S.craft);
 $('zoneBtn').onclick = () => setZone(!S.zone);
 
@@ -172,7 +184,7 @@ $('zenBtn').onclick = () => setZen(true);
 $('unzen').onclick = () => setZen(false);
 export const showKeys = () => card({
   title: 'Keyboard shortcuts', text: 'You can also drag to move, right-drag to turn, and scroll to zoom.',
-  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Hide everything', 'H'], ['Reset', 'R']]
+  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Realistic planets', 'P'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Hide everything', 'H'], ['Reset', 'R']]
 });
 $('keysBtn').onclick = showKeys;
 

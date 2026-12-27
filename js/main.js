@@ -8,7 +8,7 @@ import { drawMap, moonHits } from './draw.js';
 import { craftHits } from './craftmap.js';
 import { measure, stopPicking } from './measure.js';
 import { tc, trueHits, fitTrue, setZoomT, panTrue, stepTrue, drawTrue } from './lineup.js';
-import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, exaggerate, hooks } from './ui.js';
+import { $, updHud, select, peek, reset, mark, setCtrl, setMode, setScale, setCraft, setZone, setReal, exaggerate, hooks } from './ui.js';
 import { updTime, drawRuler, birthday } from './timebar.js';
 import { parseLink } from './share.js';
 import { drawCompare, setCompare } from './compare.js';
@@ -72,7 +72,7 @@ function click(mx, my) {
 /* ---- opening a shared link ---- */
 function openLink(hash = location.hash) {
   const o = parseLink(hash); if (!o) return;
-  end(false); stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone);
+  end(false); stopPicking(); setScale(o.dist, o.unified); exaggerate(o.exaggerate); setCraft(o.craft); setZone(o.zone); setReal(o.real);
   if (!(o.birthday && birthday(o.birthday, true))) {
     if (o.d !== undefined) goTo(o.d); else goLive();
     solve(clock.d); setMode('map');
