@@ -74,9 +74,12 @@ export function flyTo(p, zoom) {
   S.flown = p; S.follow = true; S.interacted = true;
   const at = bodyPos(p); let z = zoom;
   if (!z && p.span) z = freeSide() / p.span;
+  if (!z && p.craft) { /* wide enough to reach back to the sun, or to Earth for one that stays there */
+    const o = p.near ? bodyPos(p.nearBody) : { x: 0, y: 0, z: 0 }; z = freeSide() / Math.max(2.6 * Math.hypot(at.x - o.x, at.y - o.y, at.z - o.z), 1e-6);
+  }
   if (!z) {
-    z = p.n === 'Halley' && !S.unified ? 40 : Math.min(110 / Math.max(p.vr, 1e-9), S.unified ? 45000 : 260);
-    if (p.moons) z = Math.min(z, Math.max(freeSide() / 2 - 50, 40) / Math.max(...p.moons.map(m => m.a)));
+    z = p.n === 'Halley' && !S.unified ? 40 : Math.min(110 / Math.max(p.vr, 1e-9), MAXZ() * .9);
+    if (p.moons) z = Math.min(z, Math.max(freeSide() / 2 - 50, 40) / Math.max(...p.moons.filter(m => !m.far).map(m => m.a)));
   }
   Object.assign(tgt, { x: at.x, y: at.y, h: at.z, z: Math.min(z, MAXZ()) }); fly();
 }
@@ -84,7 +87,9 @@ export function flyTo(p, zoom) {
 /* ---- hands on ---- */
 /* zoom about a screen point, or about the followed body */
 export function setZoom(nz, mx, my) {
-  nz = Math.min(MAXZ(), Math.max(MINZ, nz)); S.interacted = true;
+  /* stop once the followed body fills the screen, before the view ends up inside it */
+  const full = S.follow && S.sel && S.sel.vr ? 1.6 * freeSide() / S.sel.vr : Infinity;
+  nz = Math.min(MAXZ(), Math.max(full, tgt.z), Math.max(MINZ, nz)); S.interacted = true;
   if (!S.follow) { const k = 1 / tgt.z - 1 / nz; slide(tgt, (mx - S.VX) * k, (my - S.VY) * k); }
   tgt.z = nz;
 }

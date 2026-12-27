@@ -1,7 +1,9 @@
 /* Panels, buttons and readouts. */
-import { S, cam, tgt, applyScale, moonOffset, MAXZ, sunAU, gapAU, reduced } from './state.js';
+import { S, cam, tgt, applyScale, solve, moonOffset, MAXZ, sunAU, gapAU, realAt, day, reduced } from './state.js';
 import { PL, SUN, HALLEY } from './bodies.js';
-import { AU_KM } from './ephemeris.js';
+import { AU_KM, LIGHT_AU_PER_DAY, distance } from './ephemeris.js';
+import { flying } from './craft.js';
+import { clock, goLive } from './clock.js';
 import { inLineup } from './places.js';
 import { home, flyTo, insets, phone, face } from './camera.js';
 import { fitTrue, centerTrue } from './lineup.js';
@@ -24,38 +26,56 @@ export function fmtDist(au) {
   const ly = au / 63241;
   return ly < 10 ? ly.toFixed(1) + ' ly' : ly < 2e4 ? Math.round(ly).toLocaleString() + ' ly' : ly < 1e6 ? (Math.round(ly / 1000) * 1000).toLocaleString() + ' ly' : (ly / 1e6).toFixed(1) + ' million ly';
 }
+export function lightTime(s) {
+  if (s < 90) return s.toFixed(1) + ' s'; if (s < 3600) { const r = Math.round(s); return Math.floor(r / 60) + ' min ' + r % 60 + ' s'; } const m = Math.round(s / 60);
+  if (m < 2880) return Math.floor(m / 60) + ' h ' + m % 60 + ' min'; const y = s / 31557600;
+  return y < 1 ? Math.round(m / 1440) + ' days' : y < 100 ? y.toFixed(1) + ' years' : y < 1e6 ? Number(y.toPrecision(3)).toLocaleString() + ' years' : (y / 1e6).toFixed(1) + ' million years';
+}
 const tiltWord = d => { return d === 0 ? 'top' : d < 90 ? 'above' : d === 90 ? 'edge-on' : d === 180 ? 'bottom' : 'below'; };
 const sizeWord = () => S.unified ? 'unified' : S.sizeS === 1 ? 'true ratio' : S.sizeS === 0 ? 'exaggerated' : Math.round(S.sizeS * 100) + '% true';
 export function updHud() {
   if (S.mode === 'true') return;
   let s = (S.dist === 'true' ? 'true distance' : 'compressed \u221aAU') + (S.unified ? ' \u00b7 unified' : '') + ' \u00b7 view \u2248 ' + fmtDist(viewAU());
   const p = S.sel;
-  if (p && p !== SUN && !p.region) {
+  if (p && p.pair) s += '<br><b>' + p.n + '</b>';
+  else if (p && p !== SUN && !p.region) {
     s += '<br><b>' + p.n + '</b> \u00b7 ';
     if (p.ly) s += (p.ly < 1e6 ? p.ly.toLocaleString() : p.ly / 1e6 + ' million') + ' light-years away';
+    else if (p.craft && !flying(p, day)) s += 'launches ' + p.launched;
+    else if (p.near) s += (Math.round(gapAU(p, p.nearBody) * AU_KM / 1000) * 1000).toLocaleString() + ' km from ' + p.near;
     else if (p.host) { const o = moonOffset(p); s += (Math.round(Math.hypot(o.x, o.y, o.z) / p.a * p.ak / 1000) * 1000).toLocaleString() + ' km from ' + p.host; }
     else s += sunAU(p).toFixed(2) + ' AU from sun' + (p === EARTH ? '' : '<br>' + gapAU(p, EARTH).toFixed(2) + ' AU from Earth');
   }
   showAngles();
   $('hud').innerHTML = s;
+  for (const [el, fn] of live) { const t = fn(); if (el.textContent !== t) el.textContent = t; }
 }
 
 /* ---- fact panel ---- */
-function openFacts(o) { panel.classList.toggle('hidden', !o); openPanel.classList.toggle('show', !o); if (o && phone()) setCtrl(false); insets(); }
-/* title, text and stats are our own strings, never anything from a link or an input */
+export function openFacts(o) { panel.classList.toggle('hidden', !o); openPanel.classList.toggle('show', !o); if (o && phone()) setCtrl(false); insets(); }
+/* what other parts of the page add: extra buttons on fact cards, and what to do with the next thing picked */
+export const hooks = { actions: () => [], pick: null };
+let live = []; /* numbers on the open card that keep changing */
+/* title, text and stats are our own strings, never anything from a link or an input. A stat can be a function, to keep it up to date. */
 export function card({ title, tag = '', text, stats, actions = [] }, open = true) {
   panel.innerHTML = '<button class="x" aria-label="Close panel">\u2715</button><h2>' + title + '<small>' + tag + '</small></h2><p>' + text + '</p>'
-    + (stats.length ? '<div class="stats">' + stats.map(kv => '<div class="stat"><span>' + kv[0] + '</span><b>' + kv[1] + '</b></div>').join('') + '</div>' : '') + '<div class="acts"></div>';
+    + (stats.length ? '<div class="stats">' + stats.map(kv => '<div class="stat"><span>' + kv[0] + '</span><b>' + (typeof kv[1] === 'function' ? kv[1]() : kv[1]) + '</b></div>').join('') + '</div>' : '') + '<div class="acts"></div>';
+  const cells = panel.querySelectorAll('.stat b'); live = stats.map((kv, i) => [cells[i], kv[1]]).filter(x => typeof x[1] === 'function');
   panel.scrollTop = 0;
   panel.querySelector('.x').onclick = () => openFacts(false);
   for (const [label, fn] of actions) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; panel.lastChild.append(b); }
   openFacts(open);
 }
-const showFacts = p => card({ title: p.n, tag: p.tag, text: p.desc, stats: p.f });
+function craftStats(p) {
+  const au = () => gapAU(p, EARTH), up = fn => () => flying(p, day) ? fn() : 'not launched yet', km = v => v < .1 ? (Math.round(v * AU_KM / 1000) * 1000).toLocaleString() + ' km' : v.toFixed(2) + ' AU';
+  return [...p.f, ['From Earth', up(() => km(au()))], ['From the sun', up(() => km(sunAU(p)))], ['Radio signal takes', up(() => lightTime(au() / LIGHT_AU_PER_DAY * 86400))],
+    ['Speed', up(() => (distance(realAt(p, day + .01), realAt(p, day - .01)) / .02 * AU_KM / 86400).toFixed(1) + ' km/s')]];
+}
+const showFacts = p => card({ title: p.n, tag: p.tag, text: p.desc, stats: p.craft ? craftStats(p) : p.f, actions: hooks.actions(p) });
 const showOverview = open => card({
   title: 'The solar system',
-  text: 'Everything here is where it really is at the time shown below. Click any planet to fly to it, or search for a moon, star or galaxy. Run time forward or back with the bar, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
-  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 3 dwarfs'], ['Known moons', '400+'], ['Belt asteroids', '1.3 million+'], ['Edge of map', '67.8 AU \u00b7 Eris'], ['Light, sun\u2192Eris', '9.4 hours']]
+  text: 'Everything here is where it really is at the time shown below. Click any planet to fly to it, or search for a moon, spacecraft, star or galaxy. Run time forward or back with the bar, or tap the date to jump to any day. Distances are compressed so the whole map fits; \u201cTrue distance\u201d in Controls shows how empty it really is.',
+  stats: [['Age', '4.6 billion yr'], ['Planets', '8 + 6 dwarfs'], ['Known moons', '450+'], ['Belt asteroids', '1.3 million+'], ['Spacecraft here', '7, on real paths'], ['Light, sun\u2192Eris', '9.4 hours']]
 }, open);
 openPanel.onclick = () => panel.childElementCount ? openFacts(true) : showOverview(true);
 
@@ -73,6 +93,12 @@ export function mark(p) {
 }
 export function peek(p) { mark(p); showFacts(p); }
 export function select(p) {
+  if (hooks.pick) { hooks.pick(p); return; }
+  if (p.craft) {
+    setCraft(true);
+    if (!flying(p, clock.d)) { goLive(); solve(clock.d); toast(p.n + ' hadn\u2019t launched yet, so this is today'); }
+  }
+  if (p.zone) setZone(true);
   if (S.mode === 'true' && !inLineup(p)) setMode('map', p);
   if (p.trueDist) setScale('true', S.unified);
   peek(p); if (S.mode === 'map') flyTo(p); else centerTrue(p);
@@ -104,6 +130,11 @@ $('uniBtn').onclick = () => setScale('true', !S.unified);
 $('compTab').onclick = () => setScale('compressed', false);
 $('trueDistTab').onclick = () => setScale('true', S.unified);
 
+export function setCraft(on) { S.craft = on; $('craftBtn').classList.toggle('on', on); $('craftBtn').setAttribute('aria-pressed', on); }
+export function setZone(on) { S.zone = on; $('zoneBtn').classList.toggle('on', on); $('zoneBtn').setAttribute('aria-pressed', on); }
+$('craftBtn').onclick = () => setCraft(!S.craft);
+$('zoneBtn').onclick = () => setZone(!S.zone);
+
 let angles = '';
 /* keep the sliders in step with turning by hand; skips a slider while it is being dragged */
 function showAngles() {
@@ -123,13 +154,13 @@ $('zenBtn').onclick = () => setZen(true);
 $('unzen').onclick = () => setZen(false);
 export const showKeys = () => card({
   title: 'Keyboard shortcuts', text: 'You can also drag to move, right-drag to turn, and scroll to zoom.',
-  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Hide everything', 'H'], ['Reset', 'R']]
+  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Hide everything', 'H'], ['Reset', 'R']]
 });
 $('keysBtn').onclick = showKeys;
 
 /* ---- sharing ---- */
 let toastTimer;
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
+export function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2600); }
 export async function share(url) {
   if (phone() && navigator.share) { try { await navigator.share({ title: document.title, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { window.prompt('Copy this link', url); }

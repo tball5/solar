@@ -1,10 +1,11 @@
 /* The time bar: live, play, reverse, speed, the date ruler, and the date picker with its moments and birthdays. */
 import { S, solve, gapAU, sunAU } from './state.js';
-import { PL, ALLB, HALLEY } from './bodies.js';
+import { PL } from './bodies.js';
+import { PLACES } from './places.js';
 import { RATES, clock, date, today, goLive, goTo, scrub, togglePlay, changeRate, reverse } from './clock.js';
 import { toDays, toMs, moonPosition, AU_KM, LIGHT_AU_PER_DAY, DMIN, DMAX } from './ephemeris.js';
 import { flyTo, freeSide, insets, phone } from './camera.js';
-import { $, card, mark, reset, setMode, setScale, setCtrl, share } from './ui.js';
+import { $, card, mark, reset, setMode, setScale, setCtrl, setCraft, lightTime, share } from './ui.js';
 import { link } from './share.js';
 import { MOMENTS } from './moments.js';
 
@@ -91,8 +92,10 @@ $('goForm').onsubmit = e => {
 };
 $('bdayForm').onsubmit = e => { e.preventDefault(); if (birthday($('bday').value)) setTravel(false); else $('travelMsg').textContent = 'Pick a birthday that has already happened.'; };
 
-const backToday = ['Back to today', () => { goLive(); solve(clock.d); reset(); }];
-function light(au) { const s = au / LIGHT_AU_PER_DAY * 86400; if (s < 90) return s.toFixed(1) + ' s'; const m = Math.round(s / 60); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + m % 60 + ' min'; }
+let was = null; /* the scale someone was using before a moment changed it */
+const scaleBack = () => { if (was) setScale(...was); was = null; };
+const backToday = ['Back to today', () => { scaleBack(); goLive(); solve(clock.d); reset(); }];
+const light = au => lightTime(au / LIGHT_AU_PER_DAY * 86400);
 for (const m of MOMENTS) {
   const b = document.createElement('button'); b.type = 'button'; b.append(m.n);
   const s = document.createElement('span'); s.textContent = fmtDay(new Date(m.at)); b.append(s);
@@ -100,7 +103,7 @@ for (const m of MOMENTS) {
 }
 export function visit(m) {
   if (S.mode === 'true') setMode('map', true);
-  const body = ALLB.find(b => b.n === m.body) || null, earth = PL[2], stats = [];
+  const body = PLACES.find(b => b.n === m.body) || null, earth = PL[2], stats = [];
   goTo(toDays(Date.parse(m.at))); solve(clock.d);
   for (const f of m.facts || []) {
     let au, who;
@@ -111,8 +114,9 @@ export function visit(m) {
   if (!body) reset();
   card({ title: m.n, tag: fmtDay(date()), text: m.text, stats, actions: [backToday] });
   if (!body) return;
-  if (m.au) setScale('true', false);
-  mark(body); flyTo(body, m.au && freeSide() / 2 / (m.au * body.k));
+  if (m.craft) setCraft(true);
+  if (m.au || m.unified) { was = was || [S.dist, S.unified]; setScale('true', !!m.unified); } else scaleBack();
+  mark(body); flyTo(body, m.au ? freeSide() / 2 / (m.au * 64) : m.unified && freeSide() / (m.unified * body.vr));
 }
 
 /* ---- birthdays: the date stays on this page unless someone copies the link ---- */
