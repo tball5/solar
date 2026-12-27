@@ -3,7 +3,7 @@ import { S, cam, tgt, cv, ctx, applyScale, solve, bodyPos } from './state.js';
 import { SUN, ALLB } from './bodies.js';
 import { clock, stepClock, goTo, goLive } from './clock.js';
 import { insets, snapView, snapCam, setZoom, pan, orbit, face, grab, stepCamera, stepView, w2s, freeSide } from './camera.js';
-import { genStars, deepHits } from './deep.js';
+import { deepHits } from './deep.js';
 import { drawMap, moonHits } from './draw.js';
 import { craftHits } from './craftmap.js';
 import { measure, stopPicking } from './measure.js';
@@ -25,7 +25,7 @@ const main = document.querySelector('main');
 
 function resize() {
   S.dpr = window.devicePixelRatio || 1; S.W = main.clientWidth; S.H = main.clientHeight;
-  cv.width = S.W * S.dpr; cv.height = S.H * S.dpr; genStars(); insets(); snapView();
+  cv.width = S.W * S.dpr; cv.height = S.H * S.dpr; insets(); snapView();
   if (!S.interacted && !S.sel) cam.z = tgt.z;
   if (S.mode === 'true') fitTrue();
 }
