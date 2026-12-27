@@ -15,12 +15,11 @@
   <canvas id="cv"></canvas>
   <header>
     <div class="brand">Solar system</div>
-    <div class="seg" role="group" aria-label="View">
+    <div class="seg" id="views" role="group" aria-label="View">
       <button id="mapTab" class="on">Orbit<span class="long"> map</span></button>
       <button id="lineupTab">True size<span class="long"> view</span></button>
     </div>
     <button class="tool" id="searchBtn" aria-label="Search" title="Search (/)"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg></button>
-    <div class="brk" aria-hidden="true"></div>
     <div class="rail" id="chips" role="toolbar" aria-label="Select a body"></div>
     <button class="tool" id="shareBtn" aria-label="Share this view"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 10V1.8M5 4.5l3-3 3 3M3 8v6h10V8"/></svg><span>Share</span></button>
     <button class="tool" id="ctrlBtn" aria-label="Controls" aria-controls="ctrl" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1 4h7M12 4h3M1 12h3M8 12h7"/><circle cx="10" cy="4" r="2"/><circle cx="6" cy="12" r="2"/></svg><span>Controls</span></button>
@@ -45,9 +44,9 @@
       <button id="uniBtn">Unified scale</button>
       <div class="uniHint">sizes &amp; distances on one true scale</div>
     </div>
-    <div class="row"><button id="craftBtn" class="on" aria-pressed="true">Spacecraft</button><button id="zoneBtn" aria-pressed="false">Habitable zone</button></div>
-    <div class="uniHint touch">Two fingers: pinch to zoom, twist or drag to turn.</div>
-    <div class="row"><button id="zenBtn">Hide everything</button><button id="keysBtn">Shortcuts</button></div>
+    <div class="row"><button id="craftBtn" aria-pressed="false">Spacecraft</button><button id="zoneBtn" aria-pressed="false">Habitable zone</button></div>
+    <div class="uniHint touch">Pinch to zoom. Only the sliders tilt or turn the view.</div>
+    <div class="row" id="last"><button id="zenBtn">Hide everything</button><button id="keysBtn">Shortcuts</button></div>
   </section>
   <div class="foot">
     <div class="hint">drag to move · right-drag to turn · scroll to zoom</div>
@@ -75,8 +74,9 @@
         <button id="revBtn" aria-label="Run time backwards" title="Run time backwards"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 3v10L1.5 8zM14.5 3v10L8 8z"/></svg></button>
         <button id="playBtn" aria-label="Pause"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="playIcon" d=""/></svg></button>
       </div>
-      <div class="rate" role="group" aria-label="Speed">
-        <button id="slower" aria-label="Slower">−</button><span id="rateOut" class="mono" aria-live="polite"></span><button id="faster" aria-label="Faster">+</button>
+      <div class="rate">
+        <div class="speed"><input type="range" id="speed" min="0" max="1000" value="0" step="1" aria-label="Speed"><div id="marks" aria-hidden="true"></div></div>
+        <span id="rateOut" class="mono"></span>
       </div>
       <button id="dateBtn" aria-expanded="false" aria-controls="travel"><b id="dateOut"></b><span id="timeOut" class="mono"></span></button>
     </div>

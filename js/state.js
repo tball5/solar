@@ -18,7 +18,8 @@ export const S = {
   /* view direction in degrees: tilt 0 looks down from the north, 90 is edge-on; yaw turns the map.
      tilt and yaw are where the view is heading, vt and vy where it is now. */
   tilt: 0, yaw: 0, vt: 0, vy: 0, cosT: 1, sinT: 0, cosY: 1, sinY: 0,
-  craft: true, zone: false, /* spacecraft and habitable zone on or off */
+  craft: false, zone: false, /* spacecraft and habitable zone on or off */
+  guest: null, /* the one spacecraft a moment is about, shown even when the rest are off */
   sel: null, follow: false, flown: null, interacted: false,
   W: 0, H: 0, dpr: 1, VX: 0, VY: 0, headH: 0
 };

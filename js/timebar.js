@@ -2,10 +2,10 @@
 import { S, solve, gapAU, sunAU } from './state.js';
 import { PL } from './bodies.js';
 import { PLACES } from './places.js';
-import { RATES, clock, date, today, goLive, goTo, scrub, togglePlay, changeRate, reverse } from './clock.js';
+import { STOPS, clock, date, today, goLive, goTo, scrub, togglePlay, setSpeed, sliderAt, rulerScale, speedName, reverse } from './clock.js';
 import { toDays, toMs, moonPosition, AU_KM, LIGHT_AU_PER_DAY, DMIN, DMAX } from './ephemeris.js';
 import { flyTo, freeSide, insets, phone } from './camera.js';
-import { $, card, mark, reset, setMode, setScale, setCtrl, setCraft, lightTime, share } from './ui.js';
+import { $, card, mark, reset, setMode, setScale, setCtrl, lightTime, share } from './ui.js';
 import { link } from './share.js';
 import { MOMENTS } from './moments.js';
 
@@ -18,20 +18,22 @@ const longDay = d => d.toLocaleDateString(undefined, { year: 'numeric', month: '
 $('liveBtn').onclick = goLive;
 $('playBtn').onclick = togglePlay;
 $('revBtn').onclick = reverse;
-$('slower').onclick = () => changeRate(-1);
-$('faster').onclick = () => changeRate(1);
+const speed = $('speed');
+speed.oninput = () => setSpeed(speed.value / 1000);
+for (const s of STOPS) if (s.n) { const t = document.createElement('span'); t.textContent = s.n; t.style.setProperty('--at', s.at); $('marks').append(t); }
 
 let shown = '';
 function set(id, text) { const el = $(id); if (el.textContent !== text) el.textContent = text; }
 export function updTime() {
-  const d = date(), key = [clock.live, clock.playing, clock.dir, clock.ri].join();
-  set('dateOut', fmtDay(d)); set('timeOut', clock.playing && clock.ri > 2 ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); /* a blur at high speed */
+  const d = date(), key = [clock.live, clock.playing, clock.dir, clock.v].join();
+  set('dateOut', fmtDay(d)); set('timeOut', clock.playing && clock.v > 1.5 ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })); /* a blur at high speed */
   if (key !== shown) {
     shown = key;
     $('liveBtn').classList.toggle('on', clock.live); $('liveBtn').setAttribute('aria-pressed', clock.live);
     $('playBtn').setAttribute('aria-label', clock.playing ? 'Pause' : 'Play'); $('playIcon').setAttribute('d', clock.playing ? ICON.pause : ICON.play);
     $('revBtn').classList.toggle('on', clock.dir < 0); $('revBtn').setAttribute('aria-pressed', clock.dir < 0);
-    set('rateOut', RATES[clock.ri].n); $('slower').disabled = clock.live || clock.ri === 0; $('faster').disabled = clock.ri === RATES.length - 1;
+    const at = sliderAt(clock.v), name = speedName(clock.v), v = Math.round(at * 1000);
+    if (+speed.value !== v) speed.value = v; speed.style.setProperty('--at', at); speed.setAttribute('aria-valuetext', name); set('rateOut', name);
   }
 }
 
@@ -44,11 +46,11 @@ const UNITS = [
   { days: 30.44, floor: t => at(t.getFullYear(), t.getMonth()), next: t => at(t.getFullYear(), t.getMonth() + 1), label: t => t.toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) },
   every(1), every(10), every(100)
 ];
-let perPx = RATES[0].perPx;
+let perPx = STOPS[0].perPx;
 export function drawRuler(ez) {
   const w = ruler.clientWidth, h = ruler.clientHeight, dpr = S.dpr; if (!w || !h) return;
   if (ruler.width !== Math.round(w * dpr)) { ruler.width = Math.round(w * dpr); ruler.height = Math.round(h * dpr); }
-  perPx *= Math.pow(RATES[clock.ri].perPx / perPx, ez);
+  perPx *= Math.pow(rulerScale(clock.v) / perPx, ez);
   rx.setTransform(dpr, 0, 0, dpr, 0, 0); rx.clearRect(0, 0, w, h);
   const X = d => w / 2 + (d - clock.d) / perPx, left = clock.d - w / 2 * perPx, right = clock.d + w / 2 * perPx;
   const i = Math.max(0, UNITS.findIndex(u => u.days / perPx >= 6));
@@ -60,7 +62,8 @@ export function drawRuler(ez) {
     rx.stroke();
   };
   rx.textAlign = 'center'; rx.font = '10px "IBM Plex Mono",monospace'; rx.fillStyle = 'rgba(170,180,205,.75)';
-  ticks(UNITS[i], 5, 'rgba(150,170,215,.35)'); if (UNITS[i + 1]) ticks(UNITS[i + 1], 9, 'rgba(180,195,230,.7)', true);
+  const roomy = !!UNITS[i].label && UNITS[i].days / perPx >= 84; /* enough space to name every small tick */
+  ticks(UNITS[i], 5, 'rgba(150,170,215,.35)', roomy); if (UNITS[i + 1]) ticks(UNITS[i + 1], 9, 'rgba(180,195,230,.7)', !roomy);
   const n = X(today()); if (!clock.live && n > 0 && n < w) { rx.fillStyle = '#6FA0E8'; rx.beginPath(); rx.arc(n, h - 3, 2.5, 0, 6.283); rx.fill(); }
   rx.fillStyle = '#F2C272'; rx.fillRect(w / 2 - .75, h - 14, 1.5, 14);
 }
@@ -94,7 +97,7 @@ $('bdayForm').onsubmit = e => { e.preventDefault(); if (birthday($('bday').value
 
 let was = null; /* the scale someone was using before a moment changed it */
 const scaleBack = () => { if (was) setScale(...was); was = null; };
-const backToday = ['Back to today', () => { scaleBack(); goLive(); solve(clock.d); reset(); }];
+const backToday = ['Back to today', () => { scaleBack(); goLive(); solve(clock.d); reset(false); }];
 const light = au => lightTime(au / LIGHT_AU_PER_DAY * 86400);
 for (const m of MOMENTS) {
   const b = document.createElement('button'); b.type = 'button'; b.append(m.n);
@@ -111,10 +114,10 @@ export function visit(m) {
     else if (f === 'sun') { au = sunAU(body); who = 'Sun to ' + body.n; } else { au = gapAU(earth, body); who = 'Earth to ' + body.n; }
     stats.push([who, au < .01 ? (Math.round(au * AU_KM / 1000) * 1000).toLocaleString() + ' km' : au.toFixed(2) + ' AU'], ['Light takes', light(au)]);
   }
-  if (!body) reset();
+  if (!body) reset(false);
+  S.guest = PLACES.find(b => b.craft && b.n === m.craft) || null;
   card({ title: m.n, tag: fmtDay(date()), text: m.text, stats, actions: [backToday] });
   if (!body) return;
-  if (m.craft) setCraft(true);
   if (m.au || m.unified) { was = was || [S.dist, S.unified]; setScale('true', !!m.unified); } else scaleBack();
   mark(body); flyTo(body, m.au ? freeSide() / 2 / (m.au * 64) : m.unified && freeSide() / (m.unified * body.vr));
 }
@@ -123,7 +126,7 @@ export function visit(m) {
 export function birthday(day, shared) {
   const t = parseDay(day), now = Date.now(); if (!t || +t > now + 432e5) return false;
   const years = Math.max(0, now - t) / 864e5 / 365.25636, km = years * 939.9e6;
-  goTo(toDays(+t)); solve(clock.d); reset();
+  goTo(toDays(+t)); solve(clock.d); reset(false);
   const far = km < 1e9 ? Math.round(km / 1e6) + ' million' : (km / 1e9).toFixed(1) + ' billion';
   card({
     title: shared ? 'A birthday sky' : 'Your birthday sky', tag: fmtDay(t),
