@@ -57,10 +57,6 @@ function drawZone(){const px=au=>(S.dist==='true'?64*au:64*Math.sqrt(au))*cam.z,
 ctx.save();ctx.translate(c.x,c.y);ctx.scale(1,ct);const g=ctx.createRadialGradient(0,0,i*.94,0,0,o*1.05);g.addColorStop(0,'rgba(110,200,140,0)');g.addColorStop(.12,'rgba(110,200,140,.2)');g.addColorStop(.8,'rgba(110,200,140,.13)');g.addColorStop(1,'rgba(110,200,140,0)');
 ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,o*1.05,0,6.283);ctx.arc(0,0,i*.94,0,6.283,true);ctx.fill();ctx.restore();
 if(o>60)label('habitable zone',c.x,c.y+(o+i)/2*ct+4,'rgba(140,215,165,.9)',3);}
-/* which way is north, once the view is tilted: from straight above, it points at you */
-function drawNorth(ss,sr){if(S.sinT<.17||cam.z>2.5||cam.z<2e-3||S.poster&&!S.poster.names)return;const a=ss.y-sr*1.1-24,b=a-12-46*S.sinT;
-ctx.strokeStyle=ctx.fillStyle='rgba(160,185,235,.75)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(ss.x,a);ctx.lineTo(ss.x,b);ctx.stroke();ctx.beginPath();ctx.moveTo(ss.x,b-7);ctx.lineTo(ss.x-4,b+1);ctx.lineTo(ss.x+4,b+1);ctx.fill();
-label('north',ss.x,b-13,'rgba(160,185,235,.95)',SUN.d-1);}
 export function drawMap(now,dt){const{W,H}=S;moonHits=[];ctx.fillStyle='#05070F';ctx.fillRect(0,0,W,H);drawStars(now,starFade());drawDeep();if(S.zone)drawZone();
 if(maxExt()*cam.z>1.5)for(const p of ALLB){ctx.strokeStyle=chosen(p)?'rgba(165,190,240,.42)':(p===HALLEY?'rgba(170,205,230,.18)':'rgba(150,170,215,.16)');ctx.lineWidth=1;strokeOrbit(p);}
 drawPaths();
@@ -90,4 +86,4 @@ if(p.moons)for(const m of p.moons)drawMoon(m,wp,ang,false);
 if(chosen(p)&&!(real&&r>40)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
 if(p.apx*cam.z>18||chosen(p))label(p.n,s.x,s.y-(p.n==='Saturn'&&r>8?ringTop(r):r)-8,NAME,chosen(p)?CHOSEN:p.d,{below:2*r+24});}
 if(cam.z<2.5&&cam.z>2e-3)label('Sun',ss.x,ss.y-sr*1.1-8,NAME,SUN.d);
-drawNorth(ss,sr);drawCraft();drawProbe();drawMeasure(dt);writeLabels();}
+drawCraft();drawProbe();drawMeasure(dt);writeLabels();}
