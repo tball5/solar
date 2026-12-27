@@ -14,6 +14,7 @@ import{realness,paint}from'./photo.js';
 import{facing}from'./facing.js';
 import{rate}from'./clock.js';
 import{world}from'./worlds.js';
+import{drawProbe,probe}from'./probe.js';
 const BELT=[];for(let i=0;i<650;i++){const au=2.1+Math.random()*1.2;BELT.push({au:au,th:Math.random()*6.283,per:Math.pow(au,1.5),up:(Math.random()-.5)*.3,s:Math.random()*1.1+.5,al:.12+Math.random()*.33});}
 const minR=()=>S.unified?.5:1.6-1.1*S.sizeS;
 /* Stroke an orbit, splitting only the on-screen arcs until they sit within .2px of the true curve. */
@@ -33,7 +34,7 @@ export let moonHits=[];
 /* the real thing, facing the way it does right now with the sun where it is. wp: where it is on the map */
 function photo(p,wp,s,r,alpha){const f=facing(p.n,clock.d),v=q=>turn(q.x,q.y,q.z);paint(p,s.x,s.y,r,{pole:v(f.pole),prime:v(f.prime),east:v(f.east)},v({x:-wp.x,y:-wp.y,z:-wp.z}),{alpha,blur:Math.min(1,Math.max(0,Math.abs(rate())*24/world(p).h-1.2))});}
 const NAME='rgba(206,214,232,.85)';
-function drawMoon(m,wp,ang,behind){const r=m.r*cam.z,clear=m.a*cam.z>(m.far?120:26);if(r<=.55&&!clear&&!chosen(m))return;/* tiny moons show as a dot once they stand clear of their planet */
+function drawMoon(m,wp,ang,behind){if(probe.flight)return;const r=m.r*cam.z,clear=m.a*cam.z>(m.far?120:26);if(r<=.55&&!clear&&!chosen(m))return;/* tiny moons show as a dot once they stand clear of their planet */
 const o=moonOffset(m);if(turn(o.x,o.y,o.z).d<0!==behind)return;
 const at=q=>w2s(wp.x+q.x,wp.y+q.y,wp.z+q.z),P=360/MOON_ORBITS[m.n].n,reach=m.a*cam.z*1.1+20,h=at({x:0,y:0,z:0}),pair=m.n==='Charon';
 if(h.x<-reach||h.x>S.W+reach||h.y<-reach||h.y>S.H+reach)return;
@@ -49,6 +50,8 @@ if(clear){moonHits.push({p:m,x:s.x,y:s.y,r:Math.max(r,8)});label(m.n,s.x,s.y-r-6
 /* Saturn's rings lie in its equator, so how open they look depends on where we look from */
 function saturnRings(s,r,near){const n=turn(SATURN_POLE.x,SATURN_POLE.y,SATURN_POLE.z),f=n.d<0?1:-1;
 rings(s,r,near?0:Math.PI,near?Math.PI:2*Math.PI,Math.abs(n.d),Math.atan2(n.y*f,n.x*f)-Math.PI/2);}
+/* how far above its middle the rings reach, so its name can clear them */
+const ringTop=r=>{const n=turn(SATURN_POLE.x,SATURN_POLE.y,SATURN_POLE.z);return r*Math.max(1,2.3*Math.sqrt(Math.max(0,1-n.y*n.y)));};
 /* where a planet with the right air could have liquid water: 0.95 to 1.67 AU */
 function drawZone(){const px=au=>(S.dist==='true'?64*au:64*Math.sqrt(au))*cam.z,o=px(1.67),i=px(.95),c=w2s(0,0,0),ct=Math.max(Math.abs(S.cosT),.004);if(o<12||i>4e4)return;
 ctx.save();ctx.translate(c.x,c.y);ctx.scale(1,ct);const g=ctx.createRadialGradient(0,0,i*.94,0,0,o*1.05);g.addColorStop(0,'rgba(110,200,140,0)');g.addColorStop(.12,'rgba(110,200,140,.2)');g.addColorStop(.8,'rgba(110,200,140,.13)');g.addColorStop(1,'rgba(110,200,140,0)');
@@ -81,6 +84,6 @@ if(p.n==='Saturn'&&r>3)saturnRings(s,r,true);}
 if(real)photo(p,wp,s,r,real);
 if(p.moons)for(const m of p.moons)drawMoon(m,wp,ang,false);
 if(chosen(p)&&!(real&&r>40)){ctx.strokeStyle='rgba(242,194,114,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(s.x,s.y,r+5,0,6.283);ctx.stroke();}
-if(p.apx*cam.z>18||chosen(p))label(p.n,s.x,s.y-r-8,NAME,chosen(p)?CHOSEN:p.d,{below:2*r+24});}
+if(p.apx*cam.z>18||chosen(p))label(p.n,s.x,s.y-(p.n==='Saturn'&&r>8?ringTop(r):r)-8,NAME,chosen(p)?CHOSEN:p.d,{below:2*r+24});}
 if(cam.z<2.5&&cam.z>2e-3)label('Sun',ss.x,ss.y-sr*1.1-8,NAME,SUN.d);
-drawCraft();drawMeasure(dt);writeLabels();}
+drawCraft();drawProbe();drawMeasure(dt);writeLabels();}

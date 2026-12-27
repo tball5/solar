@@ -8,6 +8,7 @@ import { inLineup } from './places.js';
 import { home, flyTo, insets, phone, face } from './camera.js';
 import { fitTrue, centerTrue } from './lineup.js';
 import { link } from './share.js';
+import { setSound, sounding } from './sound.js';
 import { photosWork, trouble, hasPhoto } from './photo.js';
 
 export const $ = id => document.getElementById(id);
@@ -162,6 +163,11 @@ export function toggleReal() {
   if (!hasPhoto(S.sel)) toast('Now pick a planet to see it up close.'); else if (S.sel.vr * cam.z < 40) { if (phone()) setCtrl(false); flyTo(S.sel); }
 }
 $('realBtn').onclick = toggleReal;
+export function toggleSound() {
+  const on = setSound(!sounding()); $('soundBtn').classList.toggle('on', on); $('soundBtn').setAttribute('aria-pressed', on);
+  if (on) toast('Sound on. Zoom to change it.');
+}
+$('soundBtn').onclick = toggleSound;
 $('craftBtn').onclick = () => setCraft(!S.craft);
 $('zoneBtn').onclick = () => setZone(!S.zone);
 
@@ -184,7 +190,7 @@ $('zenBtn').onclick = () => setZen(true);
 $('unzen').onclick = () => setZen(false);
 export const showKeys = () => card({
   title: 'Keyboard shortcuts', text: 'You can also drag to move, right-drag to turn, and scroll to zoom.',
-  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Realistic planets', 'P'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Hide everything', 'H'], ['Reset', 'R']]
+  stats: [['Search', '/'], ['Play or pause', 'Space'], ['Slower, faster', '[ \u2003 ]'], ['Back to live', 'L'], ['Zoom', '+ \u2003 \u2212'], ['Turn and tilt', 'Arrow keys'], ['View from the top', 'T'], ['Planets, Mercury to Pluto', '1 to 9'], ['Sun', '0'], ['Unified scale', 'U'], ['Measure a distance', 'M'], ['Spacecraft', 'C'], ['Habitable zone', 'Z'], ['Realistic planets', 'P'], ['Guided tours', 'G'], ['Compare worlds', 'V'], ['Launch a probe', 'B'], ['Save a picture', 'I'], ['Sound', 'S'], ['Hide everything', 'H'], ['Reset', 'R']]
 });
 $('keysBtn').onclick = showKeys;
 

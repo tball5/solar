@@ -7,7 +7,7 @@ let inT = 0, inB = 0, midX = 0;
 
 export const phone = () => window.matchMedia('(max-width:640px)').matches;
 export const freeH = () => Math.max(140, inB - inT);
-export const freeSide = () => Math.min(S.W, freeH());
+export const freeSide = () => Math.min(2 * midX || S.W, freeH());
 export const fitZ = () => Math.max(.03, freeSide() * .95 / (2 * maxExt()));
 export const MINZ = 2e-11;
 
@@ -32,10 +32,12 @@ export function insets() {
   const dock = $('dock'), panel = $('panel'), ctrl = $('ctrl'), { W, H } = S, set = (k, v) => main.style.setProperty(k, v + 'px');
   inT = S.headH = header.offsetHeight; inB = dock.offsetHeight ? dock.offsetTop : H;
   const tour = $('tour'); if (tour.offsetHeight) inB = tour.offsetTop;
+  const go = $('launch'); if (go.offsetHeight) { inT = 0; if (H > 500) inB = go.offsetTop; }
   const cmp = $('compare'); if (cmp.offsetHeight && cmp.offsetTop > H * .3) inB = cmp.offsetTop;
   const under = H - inB;
   set('--top', inT); set('--dock', under);
   midX = (H <= 500 && !phone() && panel.offsetWidth ? panel.offsetLeft : W) / 2;
+  if (go.offsetHeight && H <= 500) midX = go.offsetLeft / 2;
   let zb = dock.offsetHeight && (W + dock.offsetWidth) / 2 > W - 90 ? under + 8 : 14;
   if (phone()) { if (panel.offsetHeight) { inB = panel.offsetTop; zb = H - inB + 8; } if (ctrl.offsetHeight) inT = ctrl.offsetTop + ctrl.offsetHeight; }
   set('--zoomb', zb);

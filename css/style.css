@@ -1,3 +1,6 @@
+@font-face{font-family:'Space Grotesk';font-weight:300 700;font-display:swap;src:url(../fonts/space-grotesk.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-mono-400.woff2) format('woff2')}
+@font-face{font-family:'IBM Plex Mono';font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-mono-500.woff2) format('woff2')}
 :root{--bg:#05070F;--panel:rgba(11,15,26,.86);--line:#1C2335;--txt:#E9EDF6;--mut:#8B94AB;--amber:#F2C272;--blue:#6FA0E8}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -161,7 +164,35 @@ header>*{pointer-events:auto}
 #tourMore{margin-left:auto;padding:0 16px}
 #tourMore.off{visibility:hidden}
 .touring header,.touring #ctrl,.touring #panel,.touring #openPanel,.touring #dock,.touring #travel,.touring .zoomctl,.touring .foot,.touring #unzen{display:none!important}
-@media(max-width:380px){.take{font-size:11px;padding:0}.take span{display:none}#cmpTable td{font-size:11px;letter-spacing:-.02em}}
+@media(max-width:380px){#launch .thead span{display:none}.take{font-size:11px;padding:0}.take span{display:none}#cmpTable td{font-size:11px;letter-spacing:-.02em}}
+[hidden]{display:none!important}
+/* launch a probe: its own panel in place of the time bar */
+#launch{position:absolute;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));width:620px;max-width:calc(100% - 20px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:6px 14px 12px}
+#launch.hidden,#poster.hidden{display:none}
+.end{border:none;color:var(--mut);font-size:14px;width:40px;height:36px;padding:0;margin:0 -10px 0 auto}
+#targets{position:relative;margin:0 -3px 8px}
+#targets .chip{flex:1 0 auto}
+#need{position:static;display:block;width:calc(100% - 108px);height:54px;margin-top:6px;cursor:default;touch-action:auto}
+.leave .rate{padding:0;gap:12px}
+.leave .speed{height:30px;--thumb:26px}
+.leave .slide{height:28px}
+#leaveOut{width:96px;flex:none;text-align:right;font-size:12px;color:var(--amber);white-space:nowrap}
+#launchSay{font-size:14.5px;line-height:1.45;min-height:2.9em;margin:4px 0 10px}
+#launchSay.good{color:#A6E3B8}
+#launch .trow button{flex:1}
+#goBtn,#saveBtn{border-color:var(--amber);color:var(--amber);font-weight:600}
+#launch:not([data-where=ready]) .leave,#launch:not([data-where=ready]) #targets{display:none}
+#launch:not([data-where=ready]) .thead span{display:none}
+/* short screens: the panel sits beside the map */
+@media(max-height:500px){#launch{left:auto;right:10px;transform:none;width:min(380px,56%);bottom:8px;max-height:calc(100% - 16px);overflow:auto;padding:4px 12px 10px}#launch .thead span,#launch .lrow{display:none}#targets{margin-bottom:4px}#need{height:40px;margin-top:0}#launchSay{font-size:13px;margin-bottom:6px}#proof{max-height:calc(100dvh - 130px)}}
+.launching header,.launching #ctrl,.launching #panel,.launching #openPanel,.launching #dock,.launching #travel,.launching .zoomctl,.launching .foot,.launching #unzen{display:none!important}
+/* save a picture */
+#poster{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(5,7,15,.72);padding:12px}
+.sheet{background:#0B0F1A;border:1px solid #33405E;border-radius:14px;padding:6px 14px 14px;max-width:min(680px,100%);max-height:100%;display:flex;flex-direction:column}
+#proof{display:block;min-height:0;max-width:100%;max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px);object-fit:contain;border:1px solid var(--line);border-radius:6px;margin:0 auto 12px}
+.sheet .trow{gap:8px}
+.sheet .seg button,.sheet .trow>button{height:40px;padding:0 13px}
+#saveBtn{margin-left:auto}
 /* choosing the far end of a measurement */
 #pick{position:absolute;z-index:3;left:50%;transform:translateX(-50%);top:calc(var(--top,56px) + 6px);max-width:calc(100% - 20px);display:flex;align-items:center;gap:12px;background:#0B0F1A;border:1px solid rgba(242,194,114,.55);border-radius:14px;padding:8px 8px 8px 16px;font-size:13px}
 #pick.hidden{display:none}

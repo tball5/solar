@@ -105,7 +105,7 @@ function pace() {
 let last = ''; /* what the canvas already holds */
 /* Paint it at x, y. axes: { pole, prime, east } and light, as {x, y, d} with d toward us. */
 export function paint(p, x, y, r, axes, light, { alpha = 1, blur = 0 } = {}) {
-  const k = LOOK[p.n], g = gl, reach = r * (k.rings ? REACH : 1.08) + 2, d = Math.min(S.dpr, 2) * sharp; pace();
+  const k = LOOK[p.n], g = gl, reach = r * (k.rings ? REACH : 1.08) + 2, d = S.poster ? S.dpr : Math.min(S.dpr, 2) * sharp; if (!S.poster) pace();
   /* only the part on screen, so a planet can be far bigger than the window */
   const x0 = Math.max(0, Math.floor(x - reach)), y0 = Math.max(0, Math.floor(y - reach)), x1 = Math.min(S.W, Math.ceil(x + reach)), y1 = Math.min(S.H, Math.ceil(y + reach)); if (x1 <= x0 || y1 <= y0) return;
   const w = Math.ceil((x1 - x0) * d), h = Math.ceil((y1 - y0) * d); if (view.width < w || view.height < h) { view.width = Math.max(w, view.width); view.height = Math.max(h, view.height); last = ''; }
