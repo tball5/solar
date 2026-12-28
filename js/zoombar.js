@@ -14,7 +14,7 @@ export function drawZoomBar() {
   if (S.mode !== 'map') return;
   const k = [S.W, S.dist, S.unified, bar.clientHeight].join();
   if (k !== key) {
-    key = k; h = bar.clientHeight; bar.classList.toggle('tiny', h < 110); ticks.textContent = ''; let prev = -99;
+    key = k; h = bar.clientHeight; bar.classList.toggle('tiny', h < (S.W <= 640 ? 70 : 110)); ticks.textContent = ''; let prev = -99;
     for (const [au, label] of MARKS) {
       const y = pos(S.W / 2 / auToPx(au / 2)) * h; if (y < 6 || y > h - 6 || y - prev < 15) continue; prev = y;
       const t = document.createElement('div'); t.className = 'zt'; t.textContent = label; t.style.top = y + 'px'; ticks.append(t);

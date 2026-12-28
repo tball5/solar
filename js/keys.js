@@ -31,7 +31,7 @@ document.addEventListener('keydown', e => {
   const el = e.target;
   if (el.matches('input, textarea, select')) { if (el.type !== 'range' || e.key.startsWith('Arrow')) return; }
   if (e.key === ' ' && el.matches('button')) return; /* space presses the focused button */
-  if (e.key.startsWith('Arrow') && el.matches('#ruler, #zbar')) return;
+  if (e.key.startsWith('Arrow') && el.matches('#ruler, #zbar, #tbar')) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, fn = ANY[k] || (S.mode === 'map' && MAP[k]);
   if (fn) { e.preventDefault(); fn(); }
 });

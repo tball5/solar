@@ -31,9 +31,9 @@
   </header>
   <section id="ctrl" class="hidden" aria-label="Controls">
     <div class="sliders">
-      <label for="tilt">Tilt</label>
-      <input type="range" id="tilt" min="0" max="180" value="0" step="1">
-      <span id="tiltOut" class="mono">0&#176; top</span>
+      <label for="tilt" class="wide">Tilt</label>
+      <input type="range" class="wide" id="tilt" min="0" max="180" value="0" step="1">
+      <span id="tiltOut" class="mono wide">0&#176; top</span>
       <label for="size">Size</label>
       <input type="range" id="size" min="0" max="100" value="0" step="1">
       <span id="sizeOut" class="mono">true ratio</span>
@@ -59,9 +59,12 @@
     <div class="hud" id="hud"></div>
   </div>
   <div class="zoomctl">
+    <div class="cap">zoom</div>
     <button id="zin" aria-label="Zoom in">+</button>
     <div id="zbar" role="slider" tabindex="0" aria-label="Zoom, from moons to galaxies" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100"><div id="zticks"></div><div id="zthumb"></div><div id="zsay"></div></div>
     <button id="zout" aria-label="Zoom out">−</button>
+    <div class="cap">tilt</div>
+    <div id="tbar" role="slider" tabindex="0" aria-label="Tilt" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="180"><div id="tthumb"></div><div id="tsay"></div></div>
     <button id="resetBtn">Reset</button>
   </div>
   <aside id="panel" aria-live="polite"></aside>
