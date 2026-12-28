@@ -54,6 +54,7 @@ main>#ctrlBtn~#ctrl{top:calc(var(--top,56px) + 42px);max-height:calc(100% - var(
 #zthumb{position:absolute;right:3px;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px var(--bg)}
 #zsay{position:absolute;right:28px;transform:translateY(-50%);background:var(--txt);color:var(--bg);font-size:12px;white-space:nowrap;border-radius:999px;padding:6px 12px;opacity:0;transition:opacity .15s;pointer-events:none;z-index:3}
 #zbar.held #zsay{opacity:1}
+.cap,#tbar{display:none}
 .zoomctl button{background:var(--panel);backdrop-filter:blur(8px);font-size:16px;line-height:1;height:32px}
 #resetBtn{font-size:11px;padding:0 8px}
 /* the Moon joins the row of names only while comparing */
@@ -224,7 +225,7 @@ input[type=date]:focus-visible{outline:2px solid var(--amber);outline-offset:1px
 /* below this width the time bar would run into the corner panels, so lift them above it */
 @media(max-width:1710px){#panel,#openPanel{bottom:calc(var(--dock,0px) + 10px)}#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 130px)}.foot{bottom:calc(var(--dock,0px) + 10px);max-width:calc(100% - 460px)}}
 /* orbit-only controls make no sense in the size line-up */
-.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup .hint,.lineup .noLineup{display:none}
+.lineup #ctrl>:not(#views,#last),.lineup #dock,.lineup #travel,.lineup .hud,.lineup #zbar,.lineup #tbar,.lineup .cap,.lineup .hint,.lineup .noLineup{display:none}
 @media(max-height:500px){#panel{max-height:calc(100% - var(--top,56px) - var(--dock,0px) - 14px)}#ruler,.hint{display:none}#dock{padding-bottom:10px}#proof{max-height:calc(100dvh - 130px)}#launch{width:300px;right:calc(84px + env(safe-area-inset-right));padding:2px 12px 10px}#need{height:34px}#launchSay{font-size:12.5px;margin:2px 0 6px}#launch .trow button{height:34px}}
 @media(min-width:641px){.lineup #ctrl,.lineup #ctrlBtn{display:none}}
 @media(max-width:1000px){header .tool span{display:none}}
@@ -251,12 +252,25 @@ header{gap:8px;padding-left:10px;padding-right:10px}
 #tour{bottom:calc(8px + env(safe-area-inset-bottom));padding:6px 14px 10px}
 #tourText{min-height:7.5em;font-size:15px}
 #last .tool{flex:1}
-#ctrl{left:10px;right:10px;width:auto}
-.sliders{gap:14px 10px}
+/* a short menu that scrolls, leaving the sliders on the right in reach */
+#ctrl{left:10px;right:56px;width:auto;max-height:min(42%,350px);grid-template-columns:minmax(0,1fr);overscroll-behavior:contain;scrollbar-width:none;padding:12px}
+#ctrl::-webkit-scrollbar{display:none}
+#ctrl button{padding-left:4px;padding-right:4px}
+#ctrl.more{-webkit-mask-image:linear-gradient(#000 calc(100% - 46px),transparent);mask-image:linear-gradient(#000 calc(100% - 46px),transparent)}
+#ctrl .wide,#ctrl .touch{display:none}
 /* pinching does the zooming, so the bar slims down and only shows its scale while it is held */
-.zoomctl{right:4px;width:44px;align-items:stretch}
+.zoomctl{z-index:2;right:4px;width:44px;align-items:stretch}
 #zin,#zout{display:none}
 #zbar{flex-basis:230px}
+.cap{display:block;font-size:10.5px;line-height:1;text-align:center;color:var(--mut);padding:5px 0 3px;text-shadow:0 0 4px var(--bg)}
+.cap:has(+#zbar.tiny){visibility:hidden}
+#tbar{display:block;flex:0 1 120px;min-height:64px;margin:0 0 8px;position:relative;touch-action:none;border-radius:8px}
+#tbar:focus-visible{outline:2px solid var(--amber)}
+#tbar::before{content:'';position:absolute;right:21px;top:0;bottom:0;width:2px;border-radius:2px;background:rgba(150,170,215,.28)}
+#tbar::after{content:'';position:absolute;right:16px;top:50%;width:12px;height:2px;margin-top:-1px;background:rgba(150,170,215,.45)}
+#tthumb{position:absolute;z-index:1;right:15px;top:calc(var(--at,0)*100%);width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 3px var(--bg)}
+#tsay{position:absolute;right:46px;top:calc(var(--at,0)*100%);transform:translateY(-50%);background:var(--txt);color:var(--bg);font-size:12px;white-space:nowrap;border-radius:999px;padding:6px 12px;opacity:0;transition:opacity .15s;pointer-events:none}
+#tbar.held #tsay{opacity:1}
 #zbar::before{right:21px}
 #zthumb{right:15px}
 #zbar .zt{right:29px;opacity:0;transition:opacity .15s}

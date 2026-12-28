@@ -13,7 +13,7 @@ import { setSound, sounding } from './sound.js';
 import { photosWork, trouble, hasPhoto } from './photo.js';
 
 export const $ = id => document.getElementById(id);
-const panel = $('panel'), openPanel = $('openPanel'), ctrl = $('ctrl'), ctrlBtn = $('ctrlBtn'), chips = $('chips');
+const panel = $('panel'), openPanel = $('openPanel'), ctrl = $('ctrl'), ctrlBtn = $('ctrlBtn'), chips = $('chips'), tbar = $('tbar');
 const EARTH = PL.find(p => p.n === 'Earth');
 
 /* ---- text ---- */
@@ -136,12 +136,15 @@ $('compareTab').onclick = () => pick('compare');
 
 /* phones have no room for a second row of buttons, so the view switch and Share live in Controls there.
    Everywhere else the Controls button sits on the left under the title, right above the menu it opens. */
-const narrow = window.matchMedia('(max-width:640px)'), views = $('views'), shareBtn = $('shareBtn'), header = document.querySelector('header');
+const narrow = window.matchMedia('(max-width:640px)'), views = $('views'), shareBtn = $('shareBtn'), header = document.querySelector('header'), sliders = document.querySelector('.sliders'), scales = $('uniBtn').parentNode;
 function arrange() {
-  if (narrow.matches) { ctrl.prepend(views); $('last').append(shareBtn); header.append(ctrlBtn); }
-  else { $('searchBtn').before(views); header.append(shareBtn); header.after(ctrlBtn); }
-  insets();
+  if (narrow.matches) { ctrl.prepend(views); $('last').append(shareBtn); header.append(ctrlBtn); scales.after(sliders); }
+  else { $('searchBtn').before(views); header.append(shareBtn); header.after(ctrlBtn); ctrl.prepend(sliders); }
+  insets(); more();
 }
+/* the menu scrolls on a phone: fade its last line while there is more below */
+function more() { ctrl.classList.toggle('more', ctrl.scrollHeight - ctrl.scrollTop - ctrl.clientHeight > 8); }
+ctrl.addEventListener('scroll', more, { passive: true }); new ResizeObserver(more).observe(ctrl);
 narrow.addEventListener('change', arrange); arrange();
 
 /* the only way to change scale: unified always implies true distances */
@@ -189,9 +192,19 @@ let angles = -1;
 function showAngles() {
   const t = Math.round(S.tilt); if (t === angles) return; angles = t;
   if (+$('tilt').value !== t) $('tilt').value = t;
+  tbar.style.setProperty('--at', t / 180); tbar.setAttribute('aria-valuenow', t); tbar.setAttribute('aria-valuetext', $('tsay').textContent = t + '\u00b0 ' + tiltWord(t));
   $('tiltOut').textContent = t + '\u00b0 ' + tiltWord(t);
 }
 export function exaggerate(v) { S.sizeS = 1 - v / 100; applyScale(); $('size').value = v; $('sizeOut').textContent = sizeWord(); }
+/* Phones have it upright on the right, under the zoom bar: from above at the top, from below at the bottom. */
+const tiltTo = v => { S.tilt = Math.min(180, Math.max(0, v)); showAngles(); };
+{
+  const to = e => { const r = tbar.getBoundingClientRect(), v = (e.clientY - r.top) / r.height * 180; tiltTo(Math.abs(v - 90) < 3 ? 90 : v); }, hold = on => tbar.classList.toggle('held', on); /* edge-on is easy to land on */
+  tbar.addEventListener('pointerdown', e => { tbar.setPointerCapture(e.pointerId); hold(true); to(e); });
+  tbar.addEventListener('pointermove', e => { if (tbar.classList.contains('held')) to(e); });
+  for (const t of ['pointerup', 'pointercancel']) tbar.addEventListener(t, () => hold(false));
+  tbar.addEventListener('keydown', e => { const d = { ArrowUp: -5, ArrowDown: 5, PageUp: -30, PageDown: 30 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); tiltTo(S.tilt + d); });
+}
 $('tilt').addEventListener('input', e => { S.tilt = +e.target.value; showAngles(); });
 $('size').addEventListener('input', e => exaggerate(+e.target.value));
 $('resetBtn').onclick = () => { if (S.mode === 'true') fitTrue(); else reset(); };
